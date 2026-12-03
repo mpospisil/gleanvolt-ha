@@ -8,8 +8,9 @@ and **needs no MQTT broker**.
 **Requires Gleanvolt 1.2.0 or later.** Setup reads the version from the controller and refuses an
 older one, naming the version it found. **Minimum battery SOC**, **SOC resume margin** and **Min solar
 surplus** need **Gleanvolt 1.3.0 or later**. With 1.2 the integration works without them, and they
-don't appear at all. After updating Gleanvolt to 1.3, reload the integration (**⋮ → Reload** on its
-entry) and they appear.
+don't appear at all. **Charger**, **Charger unavailable** and **Suspended since** need **Gleanvolt
+1.3.1 or later** and are likewise absent before it. After updating Gleanvolt, reload the integration
+(**⋮ → Reload** on its entry) and they appear.
 
 > **Use this integration or Gleanvolt's MQTT discovery, not both.** With both, the installation shows
 > up as two devices with the same entities. MQTT discovery suits a setup that already runs a broker.
@@ -58,6 +59,12 @@ UI. Each entity's meaning is described in Gleanvolt's
   battery and EV power, the currents, session energy and the battery loan. There are binary sensors
   for *Car connected*, *Charging now* and *Battery hold active*. Power and energy are set up for the
   energy dashboard, and **Grid price** is its *current price* entity.
+- **The charger** (Gleanvolt 1.3.1 and later). **Charger** says whether Gleanvolt can control the
+  charger: `available`, `no_plugin`, `needs_owner` or `error`, with Gleanvolt's sentence as its
+  `reason` attribute. **Charger unavailable** is the same as a problem sensor, on while it isn't
+  `available`. While it isn't, a running mode is suspended (*Control state* `suspended`, since
+  **Suspended since**) and resumes by itself when the charger is back, and starting a mode is refused
+  with Gleanvolt's reason. `needs_owner` is the one worth a notification.
 - **The car** (*Car SOC*, *Car range*, *Car reading age*, *Car reading stale*) and **the tariff**
   (*Low tariff*, *Tariff change*, *Grid price*).
 - **The running plan.** The *Forecasted* day plan, the *Targeted* plan and *Fast* progress. Each is
@@ -92,7 +99,8 @@ starts.
 **The Gleanvolt panel** in the sidebar shows this the way the web UI does. Pick a mode in *Mode to
 start*, and only that mode's controls and figures appear, with its **Start** button, the way a tab
 does. With Gleanvolt 1.3, *Forecasted* also shows *Minimum battery SOC* and *SOC resume margin*,
-*Targeted* shows *Minimum battery SOC*, and *SolarGrid* shows *Min solar surplus*, as in the web UI. Nothing has to be set up: the integration adds the panel when it loads, with a card per
+*Targeted* shows *Minimum battery SOC*, and *SolarGrid* shows *Min solar surplus*, as in the web UI.
+With 1.3.1 the charging section also shows *Charger*, and *Suspended since* while a mode is suspended. Nothing has to be set up: the integration adds the panel when it loads, with a card per
 installation. The same view is in the card picker as **Gleanvolt** (*Edit dashboard → Add card →
 Gleanvolt*), with no configuration, for anyone who wants it on their own dashboard. With more than one
 installation, the card takes `device_id`. The card finds its entities by the integration's own keys, so
@@ -155,7 +163,8 @@ docker run --rm -v "$PWD":/w -w /w python:3.13 sh -c \
 
 `contract/openapi.json` is the document a Gleanvolt installation serves at `/api/v1/openapi.json`,
 currently from 1.4. Every route and field the integration uses is also in 1.2.0, except the runtime
-settings, which are in 1.3.0 and are created only from that version. `tests/test_contract.py` checks that every route, every field the entities read
+settings, which are in 1.3.0 and are created only from that version, and the charger's availability
+(`chargerState` and the rest), which is in 1.3.1 and is created only when `/status` carries it. `tests/test_contract.py` checks that every route, every field the entities read
 and every field the integration sends exists in it. Refresh the contract when you raise the minimum
 version.
 

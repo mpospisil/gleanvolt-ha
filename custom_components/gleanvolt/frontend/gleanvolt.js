@@ -9,7 +9,7 @@
 // a Gleanvolt card that needs no configuration. Entities are found by the integration's own keys
 // (translation_key), not by entity id, so renames, an area prefix or a Czech Home Assistant don't
 // matter. A key the device lacks is left out: on Gleanvolt 1.2 the three runtime settings
-// (number.min_battery_soc and the others) don't exist. The rendering is Home Assistant's own entities, conditional and vertical-stack cards.
+// (number.min_battery_soc and the others) don't exist, and before 1.3.1 neither does sensor.charger. The rendering is Home Assistant's own entities, conditional and vertical-stack cards.
 
 // LAYOUT-BEGIN (tests/test_panel.py checks every "domain.key" here is an entity the integration makes)
 const LAYOUT = {
@@ -29,6 +29,8 @@ const LAYOUT = {
   "charging": [
     "sensor.charge_mode",
     "sensor.control_state",
+    "sensor.charger",
+    { "entity": "sensor.suspended_since", "when": ["sensor.control_state", "suspended"] },
     "sensor.charger_status",
     "binary_sensor.car_connected",
     "sensor.car_soc",

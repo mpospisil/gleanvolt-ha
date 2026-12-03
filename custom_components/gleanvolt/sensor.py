@@ -171,7 +171,7 @@ SENSORS: tuple[GleanvoltSensorDescription, ...] = (
         path="state",
         convert=_enum,
         device_class=SensorDeviceClass.ENUM,
-        options=["disabled", "idle", "charging", "paused"],
+        options=["disabled", "idle", "charging", "paused", "suspended"],
     ),
     GleanvoltSensorDescription(
         key="charger_status",
@@ -280,6 +280,16 @@ SENSORS: tuple[GleanvoltSensorDescription, ...] = (
     ),
 )
 
+# Whether Gleanvolt can control the charger (#441): Gleanvolt 1.3.1 and later, absent before.
+CHARGER = GleanvoltSensorDescription(
+    key="charger",
+    path="chargerState",
+    convert=_enum,
+    device_class=SensorDeviceClass.ENUM,
+    options=["available", "no_plugin", "needs_owner", "error"],
+)
+SUSPENDED_SINCE = _time("suspended_since", "suspendedSince")
+
 GRID_PRICE = GleanvoltSensorDescription(
     key="grid_price",
     source="tariff",
@@ -299,6 +309,9 @@ async def async_setup_entry(
         GleanvoltSensor(runtime, description) for description in SENSORS
     ]
     entities.append(GleanvoltGridPrice(runtime, GRID_PRICE))
+    if runtime.has_charger_availability:
+        entities.append(GleanvoltCharger(runtime, CHARGER))
+        entities.append(GleanvoltSensor(runtime, SUSPENDED_SINCE))
     async_add_entities(entities)
 
 
@@ -336,3 +349,11 @@ class GleanvoltGridPrice(GleanvoltSensor):
     def native_unit_of_measurement(self) -> str | None:
         currency = resolve(self._source(), "currency")
         return f"{currency}/kWh" if currency else None
+
+
+class GleanvoltCharger(GleanvoltSensor):
+    """Whether Gleanvolt can control the charger, with the controller's sentence as ``reason``."""
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        return {"reason": _text(resolve(self._source(), "chargerReason"))}

@@ -94,7 +94,8 @@
           "disabled": "Vypnuto",
           "idle": "Nečinné",
           "charging": "Nabíjí",
-          "paused": "Pozastaveno"
+          "paused": "Pozastaveno",
+          "suspended": "Přerušeno"
         }
       },
       "charger_status": {
@@ -116,6 +117,23 @@
           "stopping": "Stopping",
           "unknown": "Unknown"
         }
+      },
+      "charger": {
+        "name": "Nabíječka",
+        "state": {
+          "available": "Available",
+          "no_plugin": "NoPlugin",
+          "needs_owner": "NeedsOwner",
+          "error": "Error"
+        },
+        "state_attributes": {
+          "reason": {
+            "name": "Důvod"
+          }
+        }
+      },
+      "suspended_since": {
+        "name": "Přerušeno od"
       },
       "solar_power": {
         "name": "Solární výkon"
@@ -265,6 +283,9 @@
       },
       "car_reading_stale": {
         "name": "Zastaralý údaj z auta"
+      },
+      "charger_unavailable": {
+        "name": "Nabíječka nedostupná"
       },
       "low_tariff": {
         "name": "Nízký tarif"

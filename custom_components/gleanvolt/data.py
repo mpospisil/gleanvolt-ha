@@ -35,6 +35,16 @@ class GleanvoltRuntime:
         version = parse_version(self.version)
         return version is not None and version >= SETTINGS_VERSION
 
+    @property
+    def has_charger_availability(self) -> bool:
+        """Gleanvolt 1.3.1 and later: ``/status`` says whether the charger can be controlled (#441).
+
+        Decided by the field itself rather than the version, because a build from main reports the
+        line's ``x.y.0-dev`` until its next release. Read when the platforms are set up, from the
+        first poll, so upgrading Gleanvolt and reloading adds the entities.
+        """
+        return "chargerState" in (self.status.data or {})
+
     def apply_action(self, result: dict[str, Any]) -> None:
         """Every action answers with the controller's state afterwards: show it now."""
         status = result.get("status")
