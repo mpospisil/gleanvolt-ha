@@ -1,4 +1,4 @@
-"""Fixtures: a Gleanvolt 1.3.0 (or, for the version gate, 1.2.0) answering on 192.168.1.20:8090, mocked at the HTTP layer."""
+"""Fixtures: a Gleanvolt 1.3.2 (or, for the gates, 1.3.0 and 1.2.0) answering on 192.168.1.20:8090, mocked at the HTTP layer."""
 
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ SYSTEM_ID = "home-roof"
 
 HEALTH: dict[str, Any] = {
     "ok": True,
-    "version": "1.3.0 (8c1d2e4)",
+    "version": "1.3.2 (8c1d2e4)",
     "systemId": SYSTEM_ID,
     "systemName": "Home roof",
     "now": "2026-11-13T10:00:00+01:00",
@@ -74,11 +74,24 @@ STATUS: dict[str, Any] = {
         "socResumeMarginPercent": 5.0,
         "minSolarSurplusWatts": 1400.0,
     },
+    "chargerAvailable": True,
+    "chargerState": "available",
+    "chargerReason": None,
+    "suspendedSince": None,
+}
+
+# Charger availability (#441) came in 1.3.1: a 1.3.0 /status has the settings and not these.
+CHARGER_FIELDS = ("chargerAvailable", "chargerState", "chargerReason", "suspendedSince")
+HEALTH_1_3_0: dict[str, Any] = {**HEALTH, "version": "1.3.0 (8c1d2e4)"}
+STATUS_1_3_0: dict[str, Any] = {
+    key: value for key, value in STATUS.items() if key not in CHARGER_FIELDS
 }
 
 # The same installation before 1.3: no runtime settings on /status.
 HEALTH_1_2: dict[str, Any] = {**HEALTH, "version": "1.2.0 (31bf347)"}
-STATUS_1_2: dict[str, Any] = {key: value for key, value in STATUS.items() if key != "settings"}
+STATUS_1_2: dict[str, Any] = {
+    key: value for key, value in STATUS_1_3_0.items() if key != "settings"
+}
 
 VEHICLE: dict[str, Any] = {
     "available": True,
@@ -146,7 +159,7 @@ def mock_api(
     status: dict[str, Any] | None = None,
     health: dict[str, Any] | None = None,
 ) -> None:
-    """Every GET the integration makes, answering as a healthy 1.3.0 unless told otherwise."""
+    """Every GET the integration makes, answering as a healthy 1.3.2 unless told otherwise."""
     aioclient_mock.get(f"{BASE}/health", json=health or HEALTH)
     aioclient_mock.get(f"{BASE}/status", json=status or STATUS)
     aioclient_mock.get(f"{BASE}/vehicle", json=VEHICLE)

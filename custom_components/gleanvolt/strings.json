@@ -94,7 +94,8 @@
           "disabled": "Disabled",
           "idle": "Idle",
           "charging": "Charging",
-          "paused": "Paused"
+          "paused": "Paused",
+          "suspended": "Suspended"
         }
       },
       "charger_status": {
@@ -116,6 +117,23 @@
           "stopping": "Stopping",
           "unknown": "Unknown"
         }
+      },
+      "charger": {
+        "name": "Charger",
+        "state": {
+          "available": "Available",
+          "no_plugin": "NoPlugin",
+          "needs_owner": "NeedsOwner",
+          "error": "Error"
+        },
+        "state_attributes": {
+          "reason": {
+            "name": "Reason"
+          }
+        }
+      },
+      "suspended_since": {
+        "name": "Suspended since"
       },
       "solar_power": {
         "name": "Solar power"
@@ -265,6 +283,9 @@
       },
       "car_reading_stale": {
         "name": "Car reading stale"
+      },
+      "charger_unavailable": {
+        "name": "Charger unavailable"
       },
       "low_tariff": {
         "name": "Low tariff"

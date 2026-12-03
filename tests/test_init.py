@@ -23,7 +23,7 @@ async def test_setup_and_device(hass: HomeAssistant, loaded_entry: MockConfigEnt
     device = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, SYSTEM_ID)})
     assert device is not None
     assert device.name == "Home roof"
-    assert device.sw_version == "1.3.0 (8c1d2e4)"
+    assert device.sw_version == "1.3.2 (8c1d2e4)"
     assert device.configuration_url == "http://192.168.1.20:8090"
 
 

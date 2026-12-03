@@ -10,10 +10,10 @@ from typing import Any
 import pytest
 
 from custom_components.gleanvolt.api import API_PREFIX, REQUEST_SCHEMAS, ROUTES
-from custom_components.gleanvolt.binary_sensor import BINARY_SENSORS
+from custom_components.gleanvolt.binary_sensor import BINARY_SENSORS, CHARGER_UNAVAILABLE
 from custom_components.gleanvolt.number import SETTINGS
 from custom_components.gleanvolt.payload import Drafts, fast_body, start_from_drafts, target_body
-from custom_components.gleanvolt.sensor import GRID_PRICE, SENSORS
+from custom_components.gleanvolt.sensor import CHARGER, GRID_PRICE, SENSORS, SUSPENDED_SINCE
 
 CONTRACT = json.loads((Path(__file__).parent.parent / "contract" / "openapi.json").read_text())
 SCHEMAS = CONTRACT["components"]["schemas"]
@@ -83,8 +83,19 @@ def test_route_exists(route: str) -> None:
 
 @pytest.mark.parametrize(
     ("source", "path"),
-    [(d.source, d.path) for d in (*SENSORS, GRID_PRICE, *BINARY_SENSORS)]
+    [
+        (d.source, d.path)
+        for d in (
+            *SENSORS,
+            GRID_PRICE,
+            CHARGER,
+            SUSPENDED_SINCE,
+            *BINARY_SENSORS,
+            CHARGER_UNAVAILABLE,
+        )
+    ]
     + [("status", f"settings.{d.field}") for d in SETTINGS]
+    + [("status", "chargerReason")]
     + EXTRA_READS,
 )
 def test_field_read_exists(source: str, path: str) -> None:
