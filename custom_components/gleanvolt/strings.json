@@ -333,6 +333,15 @@
       },
       "target_rest_soc": {
         "name": "Target rest SOC"
+      },
+      "min_battery_soc": {
+        "name": "Minimum battery SOC"
+      },
+      "soc_resume_margin": {
+        "name": "SOC resume margin"
+      },
+      "min_solar_surplus": {
+        "name": "Min solar surplus"
       }
     },
     "datetime": {

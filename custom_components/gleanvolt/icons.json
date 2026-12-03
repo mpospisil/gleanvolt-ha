@@ -45,7 +45,10 @@
       "fast_target_soc": { "default": "mdi:battery-charging-80" },
       "target_energy": { "default": "mdi:lightning-bolt" },
       "target_soc": { "default": "mdi:battery-charging-80" },
-      "target_rest_soc": { "default": "mdi:battery-clock" }
+      "target_rest_soc": { "default": "mdi:battery-clock" },
+      "min_battery_soc": { "default": "mdi:battery-arrow-down" },
+      "soc_resume_margin": { "default": "mdi:battery-arrow-up" },
+      "min_solar_surplus": { "default": "mdi:solar-power-variant" }
     },
     "datetime": {
       "fast_departure": { "default": "mdi:car-clock" },

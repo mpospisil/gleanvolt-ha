@@ -8,7 +8,8 @@
 // Loaded by the integration itself (panel.py): the sidebar gets a Gleanvolt panel, and the card picker
 // a Gleanvolt card that needs no configuration. Entities are found by the integration's own keys
 // (translation_key), not by entity id, so renames, an area prefix or a Czech Home Assistant don't
-// matter. The rendering is Home Assistant's own entities, conditional and vertical-stack cards.
+// matter. A key the device lacks is left out: on Gleanvolt 1.2 the three runtime settings
+// (number.min_battery_soc and the others) don't exist. The rendering is Home Assistant's own entities, conditional and vertical-stack cards.
 
 // LAYOUT-BEGIN (tests/test_panel.py checks every "domain.key" here is an entity the integration makes)
 const LAYOUT = {
@@ -48,7 +49,9 @@ const LAYOUT = {
     },
     "forecasted": {
       "setup": [
-        "switch.forecasted_until_full"
+        "switch.forecasted_until_full",
+        "number.min_battery_soc",
+        "number.soc_resume_margin"
       ],
       "running": [
         "sensor.plan_state",
@@ -62,7 +65,8 @@ const LAYOUT = {
     },
     "solar_grid": {
       "setup": [
-        "switch.solar_grid_low_tariff_only"
+        "switch.solar_grid_low_tariff_only",
+        "number.min_solar_surplus"
       ],
       "running": [
         "sensor.solar_surplus",
@@ -93,7 +97,8 @@ const LAYOUT = {
         "select.charge_priority",
         { "entity": "number.target_rest_soc", "when": ["select.charge_priority", "just_in_time"] },
         "switch.target_sun_only",
-        "switch.target_low_tariff_only"
+        "switch.target_low_tariff_only",
+        "number.min_battery_soc"
       ],
       "running": [
         "sensor.target_plan_state",
