@@ -7,6 +7,8 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.config_entries import ConfigEntry
 
+from .api import parse_version
+from .const import SETTINGS_VERSION
 from .payload import Drafts
 
 if TYPE_CHECKING:
@@ -24,10 +26,27 @@ class GleanvoltRuntime:
     version: str
     drafts: Drafts = field(default_factory=Drafts)
 
+    @property
+    def has_settings(self) -> bool:
+        """Gleanvolt 1.3 and later: the three runtime settings can be read and changed.
+
+        Decided by the version read at setup, so upgrading Gleanvolt and reloading adds the entities.
+        """
+        version = parse_version(self.version)
+        return version is not None and version >= SETTINGS_VERSION
+
     def apply_action(self, result: dict[str, Any]) -> None:
         """Every action answers with the controller's state afterwards: show it now."""
-        if isinstance(result.get("status"), dict):
-            self.status.async_set_updated_data(result["status"])
+        status = result.get("status")
+        if isinstance(status, dict):
+            # An action's status carries no settings (null): keep the ones the last poll read.
+            if status.get("settings") is None and self.status.data:
+                status = {**status, "settings": self.status.data.get("settings")}
+            self.status.async_set_updated_data(status)
+
+    def apply_settings(self, settings: dict[str, Any]) -> None:
+        """``PUT /charging/settings`` answers with all three as they are now: show them at once."""
+        self.status.async_set_updated_data({**(self.status.data or {}), "settings": settings})
 
 
 type GleanvoltConfigEntry = ConfigEntry[GleanvoltRuntime]

@@ -20,6 +20,10 @@ HEALTH_INTERVAL: Final = timedelta(minutes=5)
 MIN_VERSION: Final = (1, 2, 0)
 MIN_VERSION_TEXT: Final = "1.2.0"
 
+# The first Gleanvolt whose API reads and changes minimum battery SOC, SOC resume margin and min solar
+# surplus (gleanvolt #392). Older ones get no such entities: absent, not unavailable.
+SETTINGS_VERSION: Final = (1, 3, 0)
+
 # The API's camel-cased enum values <-> Home Assistant's snake-cased state values.
 MODES: Final = {
     "off": "off",

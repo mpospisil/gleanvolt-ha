@@ -333,6 +333,15 @@
       },
       "target_rest_soc": {
         "name": "Klidová úroveň"
+      },
+      "min_battery_soc": {
+        "name": "Minimální SOC baterie"
+      },
+      "soc_resume_margin": {
+        "name": "Rezerva SOC pro obnovení"
+      },
+      "min_solar_surplus": {
+        "name": "Minimální solární přebytek"
       }
     },
     "datetime": {

@@ -6,7 +6,10 @@ charging. It talks to Gleanvolt's [HTTP API](https://github.com/mpospisil/gleanv
 and **needs no MQTT broker**.
 
 **Requires Gleanvolt 1.2.0 or later.** Setup reads the version from the controller and refuses an
-older one, naming the version it found.
+older one, naming the version it found. **Minimum battery SOC**, **SOC resume margin** and **Min solar
+surplus** need **Gleanvolt 1.3.0 or later**. With 1.2 the integration works without them, and they
+don't appear at all. After updating Gleanvolt to 1.3, reload the integration (**⋮ → Reload** on its
+entry) and they appear.
 
 > **Use this integration or Gleanvolt's MQTT discovery, not both.** With both, the installation shows
 > up as two devices with the same entities. MQTT discovery suits a setup that already runs a broker.
@@ -62,6 +65,10 @@ UI. Each entity's meaning is described in Gleanvolt's
 - **Controls that act at once.** **Charge mode** (select), **Start** and **Stop charging** (buttons), **Battery
   discharge hold**, **Fast low tariff only**, **SolarGrid low tariff only** and **Forecasted until
   full** (switches).
+- **Settings that act at once** (Gleanvolt 1.3 and later). **Minimum battery SOC** (0–100 %, step 5),
+  **SOC resume margin** (0–50 %) and **Min solar surplus** (0–20000 W, step 100), the same numbers as
+  the web UI's *Forecasted*, *Targeted* and *SolarGrid* tabs. A change applies from the next poll,
+  including to a running mode, and a change made in the web UI shows here at the next refresh.
 - **Parameters for the next start.** *Mode to start*, *Fast basis*, *Fast energy*, *Fast target SOC*, *Fast departure*,
   *Target basis*, *Target energy*, *Target SOC*, *Departure*, *Charge priority*, *Target rest SOC*,
   *Target sun only* and *Target low tariff only*.
@@ -84,7 +91,8 @@ starts.
 
 **The Gleanvolt panel** in the sidebar shows this the way the web UI does. Pick a mode in *Mode to
 start*, and only that mode's controls and figures appear, with its **Start** button, the way a tab
-does. Nothing has to be set up: the integration adds the panel when it loads, with a card per
+does. With Gleanvolt 1.3, *Forecasted* also shows *Minimum battery SOC* and *SOC resume margin*,
+*Targeted* shows *Minimum battery SOC*, and *SolarGrid* shows *Min solar surplus*, as in the web UI. Nothing has to be set up: the integration adds the panel when it loads, with a card per
 installation. The same view is in the card picker as **Gleanvolt** (*Edit dashboard → Add card →
 Gleanvolt*), with no configuration, for anyone who wants it on their own dashboard. With more than one
 installation, the card takes `device_id`. The card finds its entities by the integration's own keys, so
@@ -133,12 +141,9 @@ Each action also takes `config_entry_id`. You only need it with more than one Gl
 
 ## Not in this release
 
-- **Minimum battery SOC, SOC resume margin and min solar surplus.** The 1.2 API can't change them yet.
-  Gleanvolt 1.3 adds them to the API ([#392](https://github.com/mpospisil/gleanvolt/issues/392)), and a
-  later release of this integration uses them.
 - **Push updates.** It polls: `/status` every 10 s; the car, the tariff and the two options every
   minute; `/health` every 5 minutes. It never asks for weather.
-- **Settings, the tariff table, Solcast and the setup wizard.** These stay in the web UI.
+- **The rest of Settings: the tariff table, Solcast and the setup wizard.** These stay in the web UI.
 - **Stopping the service.** The API doesn't do it, by design.
 
 ## Development
@@ -148,8 +153,9 @@ docker run --rm -v "$PWD":/w -w /w python:3.13 sh -c \
   "pip install -q -r requirements_test.txt ruff && ruff check . && ruff format --check . && pytest -q"
 ```
 
-`contract/openapi.json` is the document a Gleanvolt 1.2.0 installation serves at
-`/api/v1/openapi.json`. `tests/test_contract.py` checks that every route, every field the entities read
+`contract/openapi.json` is the document a Gleanvolt installation serves at `/api/v1/openapi.json`,
+currently from 1.4. Every route and field the integration uses is also in 1.2.0, except the runtime
+settings, which are in 1.3.0 and are created only from that version. `tests/test_contract.py` checks that every route, every field the entities read
 and every field the integration sends exists in it. Refresh the contract when you raise the minimum
 version.
 

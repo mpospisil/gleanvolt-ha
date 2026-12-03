@@ -1,4 +1,4 @@
-"""Fixtures: a Gleanvolt 1.2.0 answering on 192.168.1.20:8090, mocked at the HTTP layer."""
+"""Fixtures: a Gleanvolt 1.3.0 (or, for the version gate, 1.2.0) answering on 192.168.1.20:8090, mocked at the HTTP layer."""
 
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ SYSTEM_ID = "home-roof"
 
 HEALTH: dict[str, Any] = {
     "ok": True,
-    "version": "1.2.0 (31bf347)",
+    "version": "1.3.0 (8c1d2e4)",
     "systemId": SYSTEM_ID,
     "systemName": "Home roof",
     "now": "2026-11-13T10:00:00+01:00",
@@ -69,7 +69,16 @@ STATUS: dict[str, Any] = {
     "fastCharge": None,
     "lowTariff": None,
     "untilFull": None,
+    "settings": {
+        "minBatterySocPercent": 20.0,
+        "socResumeMarginPercent": 5.0,
+        "minSolarSurplusWatts": 1400.0,
+    },
 }
+
+# The same installation before 1.3: no runtime settings on /status.
+HEALTH_1_2: dict[str, Any] = {**HEALTH, "version": "1.2.0 (31bf347)"}
+STATUS_1_2: dict[str, Any] = {key: value for key, value in STATUS.items() if key != "settings"}
 
 VEHICLE: dict[str, Any] = {
     "available": True,
@@ -137,7 +146,7 @@ def mock_api(
     status: dict[str, Any] | None = None,
     health: dict[str, Any] | None = None,
 ) -> None:
-    """Every GET the integration makes, answering as a healthy 1.2.0."""
+    """Every GET the integration makes, answering as a healthy 1.3.0 unless told otherwise."""
     aioclient_mock.get(f"{BASE}/health", json=health or HEALTH)
     aioclient_mock.get(f"{BASE}/status", json=status or STATUS)
     aioclient_mock.get(f"{BASE}/vehicle", json=VEHICLE)

@@ -11,6 +11,7 @@ import pytest
 
 from custom_components.gleanvolt.api import API_PREFIX, REQUEST_SCHEMAS, ROUTES
 from custom_components.gleanvolt.binary_sensor import BINARY_SENSORS
+from custom_components.gleanvolt.number import SETTINGS
 from custom_components.gleanvolt.payload import Drafts, fast_body, start_from_drafts, target_body
 from custom_components.gleanvolt.sensor import GRID_PRICE, SENSORS
 
@@ -82,7 +83,9 @@ def test_route_exists(route: str) -> None:
 
 @pytest.mark.parametrize(
     ("source", "path"),
-    [(d.source, d.path) for d in (*SENSORS, GRID_PRICE, *BINARY_SENSORS)] + EXTRA_READS,
+    [(d.source, d.path) for d in (*SENSORS, GRID_PRICE, *BINARY_SENSORS)]
+    + [("status", f"settings.{d.field}") for d in SETTINGS]
+    + EXTRA_READS,
 )
 def test_field_read_exists(source: str, path: str) -> None:
     _walk(SOURCE_SCHEMAS[source], path)
@@ -150,3 +153,10 @@ def test_preview_body_matches() -> None:
     _assert_body("TargetedChargeRequestBody", body)
     _assert_body("EditablePlanBody", body["editable"])
     assert fast_body("full", None, None, None) is None
+
+
+@pytest.mark.parametrize("field", [d.field for d in SETTINGS])
+def test_settings_body_matches(field: str) -> None:
+    """Each runtime-setting number sends one field, and the answer carries all three."""
+    _assert_body("ChargingSettingsRequest", {field: 1})
+    _walk("ChargingSettingsResponse", field)

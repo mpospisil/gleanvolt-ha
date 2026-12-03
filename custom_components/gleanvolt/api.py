@@ -30,6 +30,8 @@ ROUTES: dict[str, tuple[str, str, str | None]] = {
     "start": ("POST", "/charging/start", "ControlActionResponse"),
     "stop": ("POST", "/charging/stop", "ControlActionResponse"),
     "battery_hold": ("PUT", "/battery-hold", "ControlActionResponse"),
+    # Gleanvolt 1.3.0 and later. The values are read from /status (its ``settings``), not from here.
+    "set_charging_settings": ("PUT", "/charging/settings", "ChargingSettingsResponse"),
     "preview_targeted": ("POST", "/plans/targeted/preview", "TargetedPreviewResponse"),
 }
 
@@ -39,6 +41,7 @@ REQUEST_SCHEMAS: dict[str, str] = {
     "set_until_full": "UntilFullRequest",
     "start": "StartChargingRequest",
     "battery_hold": "BatteryHoldRequest",
+    "set_charging_settings": "ChargingSettingsRequest",
     "preview_targeted": "TargetedChargeRequestBody",
 }
 
@@ -201,6 +204,10 @@ class GleanvoltClient:
 
     async def set_battery_hold(self, hold: bool) -> dict[str, Any]:
         return await self._action("battery_hold", {"hold": hold})
+
+    async def set_charging_settings(self, body: dict[str, Any]) -> dict[str, Any]:
+        """Any subset of the three numbers; a field left out is left as it is."""
+        return await self._request("set_charging_settings", body)
 
     async def preview_targeted(self, body: dict[str, Any]) -> dict[str, Any]:
         return await self._request("preview_targeted", body)
