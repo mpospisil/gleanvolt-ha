@@ -11,9 +11,16 @@ import pytest
 
 from custom_components.gleanvolt.api import API_PREFIX, REQUEST_SCHEMAS, ROUTES
 from custom_components.gleanvolt.binary_sensor import BINARY_SENSORS, CHARGER_UNAVAILABLE
-from custom_components.gleanvolt.number import SETTINGS
+from custom_components.gleanvolt.number import PRICE_LIMITS, SETTINGS
 from custom_components.gleanvolt.payload import Drafts, fast_body, start_from_drafts, target_body
-from custom_components.gleanvolt.sensor import CHARGER, GRID_PRICE, SENSORS, SUSPENDED_SINCE
+from custom_components.gleanvolt.sensor import (
+    CHARGER,
+    EXPORT_PRICE,
+    GRID_PRICE,
+    RESOLVED_GRID_PRICE,
+    SENSORS,
+    SUSPENDED_SINCE,
+)
 
 CONTRACT = json.loads((Path(__file__).parent.parent / "contract" / "openapi.json").read_text())
 SCHEMAS = CONTRACT["components"]["schemas"]
@@ -24,6 +31,8 @@ SOURCE_SCHEMAS = {
     "vehicle": "VehicleResponse",
     "tariff": "TariffResponse",
     "low_tariff_only": "LowTariffOnlyResponse",
+    "price_limit": "ChargePriceLimitsResponse",
+    "grid_prices": "GridPriceTimelineResponse",
     "until_full": "UntilFullResponse",
     "forecast": "ForecastResponse",
 }
@@ -35,6 +44,9 @@ EXTRA_READS = [
     ("status", "batteryHold.requested"),
     ("low_tariff_only", "fastNoBattery"),
     ("low_tariff_only", "solarGrid"),
+    ("status", "priceLimit"),
+    ("price_limit", "currency"),
+    ("grid_prices", "currency"),
     ("until_full", "untilFull"),
     ("tariff", "currency"),
     ("health", "systemId"),
@@ -88,6 +100,8 @@ def test_route_exists(route: str) -> None:
         for d in (
             *SENSORS,
             GRID_PRICE,
+            RESOLVED_GRID_PRICE,
+            EXPORT_PRICE,
             CHARGER,
             SUSPENDED_SINCE,
             *BINARY_SENSORS,
@@ -95,10 +109,20 @@ def test_route_exists(route: str) -> None:
         )
     ]
     + [("status", f"settings.{d.field}") for d in SETTINGS]
+    + [
+        ("price_limit", f"{d.field}.{part}")
+        for d in PRICE_LIMITS
+        for part in ("enabled", "maxPricePerKwh")
+    ]
     + [("status", "chargerReason")]
     + EXTRA_READS,
 )
 def test_field_read_exists(source: str, path: str) -> None:
+    if source == "grid_prices" and path.startswith("now."):
+        # ``now`` is the timeline's slot the coordinator picked: one of its slots.
+        items = _walk("GridPriceTimelineResponse", "slots")["items"]
+        _walk(_ref(items), path.removeprefix("now."))
+        return
     _walk(SOURCE_SCHEMAS[source], path)
 
 
@@ -140,6 +164,11 @@ DEPART = datetime.fromisoformat("2026-11-14T07:00:00+01:00")
             ),
             NOW,
         ),
+        start_from_drafts(
+            "targeted",
+            Drafts(target_energy_kwh=20, price_limit=True, price_limit_max=3.5),
+            NOW,
+        ),
     ],
 )
 def test_start_body_matches(body: dict[str, Any]) -> None:
@@ -152,6 +181,8 @@ def test_start_body_matches(body: dict[str, Any]) -> None:
             _assert_body(schema, body[nested])
             if "editable" in body[nested]:
                 _assert_body("EditablePlanBody", body[nested]["editable"])
+                if "priceLimit" in body[nested]["editable"]:
+                    _assert_body("ChargePriceLimitBody", body[nested]["editable"]["priceLimit"])
     if "fast" in body:
         assert body["fast"]["basis"] in SCHEMAS["FastChargeBasis"]["enum"]
     if "target" in body:
@@ -171,3 +202,11 @@ def test_settings_body_matches(field: str) -> None:
     """Each runtime-setting number sends one field, and the answer carries all three."""
     _assert_body("ChargingSettingsRequest", {field: 1})
     _walk("ChargingSettingsResponse", field)
+
+
+@pytest.mark.parametrize("field", [d.field for d in PRICE_LIMITS])
+def test_price_limit_body_matches(field: str) -> None:
+    """Each mode's switch and number send that mode's whole limit, and the answer carries both."""
+    _assert_body("ChargePriceLimitsRequest", {field: {"enabled": True, "maxPricePerKwh": 2.5}})
+    _walk("ChargePriceLimitsRequest", f"{field}.maxPricePerKwh")
+    _walk("ChargePriceLimitsResponse", f"{field}.enabled")

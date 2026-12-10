@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.config_entries import ConfigEntry
 
-from .api import parse_version
+from .api import number, parse_version
 from .const import SETTINGS_VERSION
 from .payload import Drafts
 
@@ -25,6 +25,11 @@ class GleanvoltRuntime:
     system_name: str
     version: str
     drafts: Drafts = field(default_factory=Drafts)
+    has_price_limit: bool = False
+    """Gleanvolt 1.5 and later (gleanvolt #538): ``/status`` carries ``priceLimit``. The price limits, their
+    numbers and the export price are created in place of the low-tariff-only switches, and the grid price
+    is the resolved import price, distribution included. Read at setup, so upgrading and reloading
+    switches them over."""
 
     @property
     def has_settings(self) -> bool:
@@ -44,6 +49,20 @@ class GleanvoltRuntime:
         first poll, so upgrading Gleanvolt and reloading adds the entities.
         """
         return "chargerState" in (self.status.data or {})
+
+    async def set_price_limit(
+        self, field: str, *, enabled: bool | None = None, max_price_per_kwh: float | None = None
+    ) -> None:
+        """One mode's price limit (``fastNoBattery`` or ``solarGrid``), the half not given kept as it is."""
+        current = (self.slow.data.price_limit if self.slow.data else {}).get(field) or {}
+        result = await self.client.set_price_limit(
+            field,
+            bool(current.get("enabled")) if enabled is None else enabled,
+            number(current.get("maxPricePerKwh"))
+            if max_price_per_kwh is None
+            else max_price_per_kwh,
+        )
+        self.slow.replace(price_limit=result)
 
     def apply_action(self, result: dict[str, Any]) -> None:
         """Every action answers with the controller's state afterwards: show it now."""

@@ -9,7 +9,10 @@
 // a Gleanvolt card that needs no configuration. Entities are found by the integration's own keys
 // (translation_key), not by entity id, so renames, an area prefix or a Czech Home Assistant don't
 // matter. A key the device lacks is left out: on Gleanvolt 1.2 the three runtime settings
-// (number.min_battery_soc and the others) don't exist, and before 1.3.1 neither does sensor.charger. The rendering is Home Assistant's own entities, conditional and vertical-stack cards.
+// (number.min_battery_soc and the others) don't exist, and before 1.3.1 neither does sensor.charger.
+// From 1.5 the price limits (switch.*_price_limit, number.*_price_limit_max) and sensor.export_price
+// take the place of the low-tariff-only switches, so a device has one set or the other. The
+// rendering is Home Assistant's own entities, conditional and vertical-stack cards.
 
 // LAYOUT-BEGIN (tests/test_panel.py checks every "domain.key" here is an entity the integration makes)
 const LAYOUT = {
@@ -22,6 +25,7 @@ const LAYOUT = {
     "sensor.grid_power",
     "binary_sensor.low_tariff",
     "sensor.grid_price",
+    "sensor.export_price",
     "sensor.battery_soc",
     "sensor.battery_power",
     "switch.battery_discharge_hold"
@@ -68,6 +72,8 @@ const LAYOUT = {
     "solar_grid": {
       "setup": [
         "switch.solar_grid_low_tariff_only",
+        "switch.solar_grid_price_limit",
+        "number.solar_grid_price_limit_max",
         "number.min_solar_surplus"
       ],
       "running": [
@@ -81,7 +87,9 @@ const LAYOUT = {
         { "entity": "number.fast_energy", "when": ["select.fast_basis", "energy"] },
         { "entity": "number.fast_target_soc", "when": ["select.fast_basis", "soc"] },
         "datetime.fast_departure",
-        "switch.fast_low_tariff_only"
+        "switch.fast_low_tariff_only",
+        "switch.fast_price_limit",
+        "number.fast_price_limit_max"
       ],
       "running": [
         "sensor.fast_delivered",
@@ -100,6 +108,8 @@ const LAYOUT = {
         { "entity": "number.target_rest_soc", "when": ["select.charge_priority", "just_in_time"] },
         "switch.target_sun_only",
         "switch.target_low_tariff_only",
+        "switch.target_price_limit",
+        "number.target_price_limit_max",
         "number.min_battery_soc"
       ],
       "running": [

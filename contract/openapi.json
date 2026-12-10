@@ -115,7 +115,7 @@
           "Gleanvolt"
         ],
         "summary": "The energy series at recording resolution",
-        "description": "Every recorded window that starts inside [from, to), oldest first — a quarter hour each by default. Defaults to the last 24 hours. Read each row's 'coverage' before trusting it: a window the service was not running for all of is short by the same fraction, and a restart is not the sun going out. The range is bounded; ask for a long history in several calls.",
+        "description": "Every recorded window that starts inside [from, to), oldest first — a quarter hour each by default. Defaults to the last 24 hours. Read each row's 'coverage' before trusting it: a window the service was not running for all of is short by the same fraction, and a restart is not the sun going out. Each row carries the export price and what its export earned, null where no price covers the whole window. The range is bounded; ask for a long history in several calls.",
         "operationId": "getEnergyIntervals",
         "parameters": [
           {
@@ -175,7 +175,7 @@
           "Gleanvolt"
         ],
         "summary": "A whole local day, added up",
-        "description": "The same columns as an interval, summed over one local day in the site's own zone — so 'how was Tuesday?' is one call rather than ninety-six rows to add up. A day with nothing recorded comes back with zeroes and an interval count of 0, which is the answer, not an error.",
+        "description": "The same columns as an interval, summed over one local day in the site's own zone — so 'how was Tuesday?' is one call rather than ninety-six rows to add up. A day with nothing recorded comes back with zeroes and an interval count of 0, which is the answer, not an error. 'exportEarnings' sums the windows that have an export price; 'unpricedExportIntervals' counts the exporting windows it had to leave out.",
         "operationId": "getEnergyDay",
         "parameters": [
           {
@@ -210,6 +210,167 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/grid-prices": {
+      "get": {
+        "tags": [
+          "Gleanvolt"
+        ],
+        "summary": "The grid price slots",
+        "description": "What a kWh bought from the grid costs and what a kWh sold to it earns, slot by slot, as the grid-price provider published it: every slot that overlaps [from, to), oldest first, tomorrow's once they are out. Each direction is null when the provider does not price it, and carries the spot price (null for history stored before grid prices) and the final price on the owner's terms; the import final price is before distribution. Defaults to today and tomorrow in the site's own zone; 'from' alone runs two days on from it. Prices are per kWh in the slot's currency and may be negative. No slots is an empty list: no provider, or nothing published for the range yet. The range is bounded; ask for a long history in several calls.",
+        "operationId": "getGridPrices",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GridPriceSeriesResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/grid-prices/timeline": {
+      "get": {
+        "tags": [
+          "Gleanvolt"
+        ],
+        "summary": "The resolved import and export prices",
+        "description": "What a kWh bought from the grid costs and what a kWh sold to it earns, as the owner's pricing on the tariff makes them: import fixed is the tariff's price; import spot is the grid-price provider's price plus the tariff's price as distribution; export fixed is the tariff's export price; export spot is the provider's. Each final and spot price is null when not known; a stretch where nothing is known is left out. Stretches split wherever a provider slot or a tariff window does. Defaults to today and tomorrow in the site's own zone; 'from' alone runs two days on from it. A day outside today and tomorrow is priced at today's fixed prices.",
+        "operationId": "getGridPriceTimeline",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GridPriceTimelineResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/export-prices": {
+      "get": {
+        "tags": [
+          "Gleanvolt"
+        ],
+        "summary": "The export price slots",
+        "description": "Deprecated: use /grid-prices; removed in the release after 1.5. What the grid pays per exported kWh, slot by slot: the export price as the owner's pricing makes it (the grid-price provider's final price, or the tariff's fixed export price), stretches without one left out. Every slot that overlaps [from, to), oldest first, tomorrow's once they are out. Defaults to today and tomorrow in the site's own zone; 'from' alone runs two days on from it. Prices are per kWh in each slot's currency and may be negative. No slots is an empty list: no provider, or nothing published for the range yet. The range is bounded; ask for a long history in several calls.",
+        "operationId": "getExportPrices",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportPriceSeriesResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "deprecated": true
       }
     },
     "/api/v1/sessions": {
@@ -620,13 +781,75 @@
         }
       }
     },
+    "/api/v1/charging/price-limit": {
+      "get": {
+        "tags": [
+          "Gleanvolt"
+        ],
+        "summary": "The price limits of fastNoBattery and solarGrid",
+        "description": "Each mode that buys from the grid can charge only while the import final price is at or under a limit. lowTariffPricePerKwh is the tariff's low price: the limit that means 'low tariff only'.",
+        "operationId": "getChargePriceLimits",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChargePriceLimitsResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Gleanvolt"
+        ],
+        "summary": "Set the price limit of fastNoBattery or solarGrid",
+        "description": "With a limit on, fastNoBattery and solarGrid charge only while the import final price is at or under it, sun or not, and wait otherwise; an unknown price waits too. A wait is never read as a full car. Turning it on needs a limit (-100 to 100) and a tariff (400 otherwise). Applies from the next poll, to a running mode too, and is kept across restarts.",
+        "operationId": "setChargePriceLimits",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChargePriceLimitsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChargePriceLimitsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/charging/low-tariff-only": {
       "get": {
         "tags": [
           "Gleanvolt"
         ],
-        "summary": "Whether fastNoBattery and solarGrid wait for low tariff",
-        "description": "The owner's 'low tariff only' option for the two modes that buy from the grid, and whether there is a tariff for it to act on. With tariffKnown false, a flag that is on is ignored.",
+        "summary": "Deprecated: whether fastNoBattery and solarGrid have a price limit on",
+        "description": "Deprecated: use GET /charging/price-limit. True while the mode's price limit is on.",
         "operationId": "getLowTariffOnly",
         "responses": {
           "200": {
@@ -639,14 +862,15 @@
               }
             }
           }
-        }
+        },
+        "deprecated": true
       },
       "put": {
         "tags": [
           "Gleanvolt"
         ],
-        "summary": "Make fastNoBattery or solarGrid wait for low tariff",
-        "description": "With it on, fastNoBattery waits through high tariff and charges flat out once low tariff starts, and high tariff pauses solarGrid, sun or not. A wait is never read as a full car. Applies from the next poll, to a running mode too, and is kept across restarts. Writes nothing to hardware itself; the mode does, on the next poll.",
+        "summary": "Deprecated: turn a price limit at the low tariff's price on or off",
+        "description": "Deprecated: use PUT /charging/price-limit. True turns the mode's price limit on at the tariff's low import price (400 when the tariff has no prices); false turns it off.",
         "operationId": "setLowTariffOnly",
         "requestBody": {
           "content": {
@@ -668,8 +892,19 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
-        }
+        },
+        "deprecated": true
       }
     },
     "/api/v1/charging/settings": {
@@ -786,6 +1021,93 @@
         }
       }
     },
+    "/api/v1/grid-export": {
+      "get": {
+        "tags": [
+          "Gleanvolt"
+        ],
+        "summary": "Grid export control status",
+        "description": "Whether export control is enabled (Gleanvolt then switches export by the export price), whether export is on and why, the export price now, the minimum price, the maximum export power (the inverter's export limit Gleanvolt switches export on to; null until it is saved or read from the inverter) and the inverter's export limit as read at the last poll (inverterLimitKw, the real register, also while export control is disabled and in dry run). 503 until the first poll completes.",
+        "operationId": "getGridExport",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GridExportResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/grid-export/settings": {
+      "put": {
+        "tags": [
+          "Gleanvolt"
+        ],
+        "summary": "Set up grid export control",
+        "description": "The same settings as the Grid export tab: enable or disable export control, switch its dry run, and set the minimum export price and the maximum export power; a field left out is left as it is, and a body with none is 400. Enabled, Gleanvolt switches export by the export price: the inverter's export limit is set to 0 while the price is below the minimum or there is no price for now, and to the maximum export power at or above it. Enabling needs an export price, a grid price plugin or fixed export prices on the tariff (400 without one). Disabling stops that; if Gleanvolt has export off then, the maximum export power is written back at the next poll (in dry run it is not written, and the status reports reason mayStillBeOff until dry run is off). maximumExportPowerKw is the inverter's export limit and can be changed only while export control is disabled (409 while it is enabled): it is written to the inverter at the next poll, like setting it in the SolaX app. Only dry run stops the write; the value is then kept and written once dry run is off. A limit changed in the SolaX app is taken over as the new maximum. It is 0.1 kW up to the inverter's capacity (Pv:InverterCapacityKw) when set, else 655.35 kW: outside that it is 400. priceBasis says which export price the minimum is compared with: final (the default) or spot; spot is 400 while the tariff prices export itself (fixed). The fields are applied in this order: enabled = false, dryRun, the minimum, priceBasis, the maximum, enabled = true; so one request can disable and set the maximum, or set the maximum and enable. A refused field stops the request, and the fields applied before it are kept. The configuration's GridExport:Enabled and GridExport:DryRun only seed the two switches; once set here or on the Grid export tab, the setting is kept. The change is applied at the next poll, within one poll interval. If Gleanvolt is stopped or uninstalled while it has export off, the inverter's export limit stays at 0: disable export control first and wait for the next poll.",
+        "operationId": "setGridExportSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GridExportSettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GridExportResponse"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/tariff": {
       "get": {
         "tags": [
@@ -859,7 +1181,7 @@
           "Gleanvolt"
         ],
         "summary": "Store the tariff settings, applied at once",
-        "description": "Selects a strategy and sets the shared prices, and replaces the settings of each strategy whose key is given; the others are kept. Checked by the same rules as Settings: a 400 lists every problem under 'problems', each with its field and row, and nothing is written. Warnings (a low price above the high one, no low-tariff periods) do not stop the save and come back with it. Writes no hardware; the next poll reads the new tariff.",
+        "description": "Selects a strategy and sets the shared prices, and replaces the settings of each strategy whose key is given; the others are kept. 'importPricing' and 'exportPricing' (fixed or spot) say how each direction is priced; left out, the stored ones are kept, and with 'exportPricing' left out the export prices are kept too. Checked by the same rules as Settings: a 400 lists every problem under 'problems', each with its field and row, and nothing is written. Warnings (a low price above the high one, no low-tariff periods) do not stop the save and come back with it. Writes no hardware; the next poll reads the new tariff.",
         "operationId": "putTariffSettings",
         "requestBody": {
           "content": {
@@ -1057,6 +1379,91 @@
           "suspended"
         ],
         "description": "A coarse, display-friendly summary of what charge control is doing right now.\n\n- `disabled`: Control is switched off; the charger is left to the owner.\n\n- `idle`: Enabled, but conditions aren't met (battery not full, no surplus, or not controllable).\n\n- `charging`: Actively driving the charger from solar surplus.\n\n- `paused`: Held control but suspended charging (surplus below the minimum).\n\n- `suspended`: A mode is selected, but the charger has been unavailable for longer than the grace period (#441): nothing is commanded and the battery hold is released until it is back, when the mode resumes."
+      },
+      "ChargePriceLimitBody": {
+        "required": [
+          "enabled"
+        ],
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "Whether the limit applies."
+          },
+          "maxPricePerKwh": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "The limit, in the site currency per kWh, −100 to 100. Needed to turn it on; kept while it is off.",
+            "format": "double"
+          }
+        },
+        "description": "A price limit: charge only while the import final price is at or under MaxPricePerKwh."
+      },
+      "ChargePriceLimitsRequest": {
+        "type": "object",
+        "properties": {
+          "fastNoBattery": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "`fastNoBattery`'s limit.",
+                "$ref": "#/components/schemas/ChargePriceLimitBody"
+              }
+            ]
+          },
+          "solarGrid": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "`solarGrid`'s limit.",
+                "$ref": "#/components/schemas/ChargePriceLimitBody"
+              }
+            ]
+          }
+        },
+        "description": "Change the price limit of one or both of the modes that buy from the grid. A field left out, or null, is left as\nit is. With it on, `fastNoBattery` and `solarGrid` charge only while the import final price (the tariff's,\nor the grid price plugin's plus distribution) is at or under the limit, and wait otherwise, unknown prices\nincluded."
+      },
+      "ChargePriceLimitsResponse": {
+        "required": [
+          "fastNoBattery",
+          "solarGrid",
+          "lowTariffPricePerKwh",
+          "currency"
+        ],
+        "type": "object",
+        "properties": {
+          "fastNoBattery": {
+            "description": "`fastNoBattery`'s limit.",
+            "$ref": "#/components/schemas/ChargePriceLimitBody"
+          },
+          "solarGrid": {
+            "description": "`solarGrid`'s limit.",
+            "$ref": "#/components/schemas/ChargePriceLimitBody"
+          },
+          "lowTariffPricePerKwh": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "The tariff's low import price: what low tariff only means as a limit. Null when none is entered.",
+            "format": "double"
+          },
+          "currency": {
+            "type": "string",
+            "description": "The site currency the prices are in."
+          }
+        },
+        "description": "The price limits as the controller is using them. Applied from the next poll, and kept across restarts."
       },
       "ChargerAvailabilityState": {
         "enum": [
@@ -1285,8 +1692,19 @@
           },
           "lowTariffOnly": {
             "type": "boolean",
-            "description": "Charge in low tariff only: the charger waits through every high-tariff stretch of the tariff\nselected on Settings, sun or not, and the plan counts only on low-tariff hours. Ignored when no\ntariff is selected. Sent together with sun only (MaxGridEnergyWh 0), sun only\nwins and this comes back false.",
+            "description": "Deprecated: send PriceLimit. True asks for a price limit at the tariff's low import price, read\nwhen the plan is built; ignored when PriceLimit is sent. Comes back true while a limit is on.",
             "default": false
+          },
+          "priceLimit": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Charge only while the import final price is at or under the limit: the charger waits through every stretch above\nit or with no known price, sun or not, and the plan counts only on stretches under it. Sent together with sun only\n(MaxGridEnergyWh 0), sun only wins and this comes back null.",
+                "$ref": "#/components/schemas/ChargePriceLimitBody"
+              }
+            ]
           }
         },
         "description": "What a caller may change about a quoted plan (issue #128), and the whole of it.\n\nLimits, not a schedule — and the distinction is the feature, not a simplification of\nit. The plan is rebuilt on every poll from a refreshed forecast and the measured delivery, which is\nwhat lets a sunnier afternoon than forecast shrink the grid block before any of it is bought. Hand\nback a list of blocks to replay and that stops happening; worse, the blocks go on being executed\nagainst a delivered-energy figure that stopped being true the moment they were quoted. So what you\nedit are the bounds, and the planner keeps planning inside them.\n\nEvery field is optional and every one of them can only ever narrow the plan. Sending\nnone of them is the same as not sending this at all."
@@ -1473,6 +1891,33 @@
             ],
             "description": "The mean observed fraction across the day's windows, 0 to 1. Below 1 the totals above are short by\nroughly that much — the service was not running for all of it.",
             "format": "double"
+          },
+          "exportEarnings": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "What the day's export earned, summed over the windows that have an export price, in\nExportCurrency; may be negative. Null when no window has a price, and when the\npriced windows are in more than one currency, since a sum across currencies is not a number.",
+            "format": "double"
+          },
+          "exportCurrency": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "ISO 4217 code of ExportEarnings; null with it."
+          },
+          "unpricedExportIntervals": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Windows that exported energy but have no price, so ExportEarnings leaves them out.\nAbove 0, the day's earnings are short of what the export was really worth.",
+            "format": "int32",
+            "default": 0
           }
         },
         "description": "A whole local day added up, so \"how was Tuesday?\" does not mean fetching ninety-six rows and summing\nthem. The same columns as an interval, over a day measured in the site's own zone — so the\nclocks-change days are the 23 and 25 hours they really are."
@@ -1665,6 +2110,33 @@
             ],
             "description": "How many poll snapshots fed the window. Diagnostic only.",
             "format": "int32"
+          },
+          "exportPricePerKwh": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "What the grid paid per exported kWh over the window, the time-weighted mean of the export price\nslots, in ExportCurrency; may be negative. Null when the slots do not cover the\nwhole window, or cover it in more than one currency: no price, which is not a price of 0.",
+            "format": "double"
+          },
+          "exportEarnings": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "What the window's export earned: its export in kWh times the price, in ExportCurrency.\nNegative when the price is; null with the price.",
+            "format": "double"
+          },
+          "exportCurrency": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "ISO 4217 code of the two above; null with them."
           }
         },
         "description": "One window of the site's energy history — by default a quarter hour — recorded whether or not\nanything was charging.\n\nEvery figure is in watt-hours over the window, and none of them are signed: import and\nexport, charge and discharge, are separate columns rather than one number that changes sign."
@@ -1807,6 +2279,79 @@
           }
         },
         "description": "The car itself (issue #124): what it is and what it will accept, as distinct from the reading it\nlast sent. Configuration, so it changes only across a restart."
+      },
+      "ExportPriceSeriesResponse": {
+        "required": [
+          "from",
+          "to",
+          "count",
+          "slots"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "description": "The start of the range that was queried, inclusive.",
+            "format": "date-time"
+          },
+          "to": {
+            "type": "string",
+            "description": "The end of the range that was queried, exclusive.",
+            "format": "date-time"
+          },
+          "count": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "How many slots came back.",
+            "format": "int32"
+          },
+          "slots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportPriceSlotResponse"
+            },
+            "description": "Every stored slot that overlaps the range, so one straddling either end is included."
+          }
+        },
+        "description": "The export price slots for a requested range, oldest first."
+      },
+      "ExportPriceSlotResponse": {
+        "required": [
+          "start",
+          "end",
+          "pricePerKwh",
+          "currency"
+        ],
+        "type": "object",
+        "properties": {
+          "start": {
+            "type": "string",
+            "description": "Start of the slot, inclusive.",
+            "format": "date-time"
+          },
+          "end": {
+            "type": "string",
+            "description": "End of the slot, exclusive.",
+            "format": "date-time"
+          },
+          "pricePerKwh": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "In Currency. May be negative: exporting then costs money.",
+            "format": "double"
+          },
+          "currency": {
+            "type": "string",
+            "description": "ISO 4217 code."
+          }
+        },
+        "description": "One export price slot: what the grid pays per exported kWh, the grid-price provider's export final price,\nover a stretch of 5 to 60 minutes."
       },
       "ExternalProviderRefusalResponse": {
         "required": [
@@ -2437,6 +2982,340 @@
         },
         "description": "The solar forecast for the site, as the controller is currently working from it.\n\nCached, not fetched per call: the same forecast the poll loop is deciding on, refreshed on\nits own schedule. retrievedAt says how current it is.\n\nOne source, so the response agrees with itself (issue #221). Every figure here comes\nfrom the same two local days of retained forecast, which means sum(periods on a date) is\ndays[date].expectedWh and peakPowerWatts is the peak of the periods returned. It did\nnot used to be: the periods came from the live cache, which holds only what is still to come, while\nthe day totals came from the retained history, which holds the whole day — so a caller summing the\nperiods for today got a smaller number than the response's own total beside it."
       },
+      "GridExportReason": {
+        "enum": [
+          "disabled",
+          "priceAtOrAboveMinimum",
+          "priceBelowMinimum",
+          "noPrice",
+          "inverterAtZero",
+          "mayStillBeOff"
+        ],
+        "description": "Why export is on or off, or why Gleanvolt is not deciding.\n\n- `disabled`: Export control is switched off: Gleanvolt does not switch export.\n\n- `priceAtOrAboveMinimum`: The export price is at or above the minimum.\n\n- `priceBelowMinimum`: The export price is below the minimum.\n\n- `noPrice`: No export price covers now, so export is switched off.\n\n- `inverterAtZero`: The inverter's export limit is zero and no maximum export power is known, so export cannot be switched on.\n\n- `mayStillBeOff`: Export control is switched off, but the limit Gleanvolt set to 0 has not been written back to the maximum (dry run is on, or the write failed), so export may still be off."
+      },
+      "GridExportResponse": {
+        "required": [
+          "enabled",
+          "supported",
+          "dryRun",
+          "priceFeedConfigured",
+          "exportOn",
+          "reason",
+          "pricePerKwh",
+          "minimumPricePerKwh",
+          "currency",
+          "since",
+          "lastWriteError",
+          "timestamp",
+          "maximumExportPowerKw",
+          "inverterLimitKw"
+        ],
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "Whether export control is enabled (on the Grid export tab or through `PUT /grid-export/settings`): Gleanvolt then switches export by the export price."
+          },
+          "supported": {
+            "type": "boolean",
+            "description": "Whether the inverter supports it."
+          },
+          "dryRun": {
+            "type": "boolean",
+            "description": "True when decisions are made and reported but nothing is written to the inverter."
+          },
+          "priceFeedConfigured": {
+            "type": "boolean",
+            "description": "Whether export has a price source, which export control needs: a paired grid price plugin, or fixed export prices in the tariff."
+          },
+          "exportOn": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "Whether export is on, or null when unknown or export control is disabled."
+          },
+          "reason": {
+            "description": "Why export is on or off, or `disabled` (`mayStillBeOff` while the limit Gleanvolt set to 0 is not written back yet).",
+            "$ref": "#/components/schemas/GridExportReason"
+          },
+          "pricePerKwh": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "The export price now, or null when none covers now. May be negative.",
+            "format": "double"
+          },
+          "minimumPricePerKwh": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "The lowest price at which export is on while export control is enabled.",
+            "format": "double"
+          },
+          "currency": {
+            "type": "string",
+            "description": "ISO 4217 code of the site currency."
+          },
+          "since": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When `exportOn` last changed, or null when not known.",
+            "format": "date-time"
+          },
+          "lastWriteError": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The last failure to write to the inverter, or null."
+          },
+          "timestamp": {
+            "type": "string",
+            "description": "When this status was made.",
+            "format": "date-time"
+          },
+          "maximumExportPowerKw": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "The maximum export power, in kW: the inverter's export limit as saved here or on the Grid export tab, or as read from the inverter (a limit changed in the SolaX app is taken over). While export control is enabled Gleanvolt switches export between 0 and this value. Null until it is saved or read from the inverter.",
+            "format": "double"
+          },
+          "inverterLimitKw": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "The inverter's real export limit as read at the last poll, in kW, also in dry run (where nothing is written); read also while export control is off. Null when it could not be read.",
+            "format": "double"
+          },
+          "priceBasis": {
+            "description": "Which export price `pricePerKwh` is and the minimum is compared with: `final` (what a kWh sold earns) or `spot`. Fixed export prices are always final.",
+            "$ref": "#/components/schemas/PriceBasis"
+          }
+        },
+        "description": "The state of grid export control: whether Gleanvolt switches export by price, and what it decided."
+      },
+      "GridExportSettingsRequest": {
+        "type": "object",
+        "properties": {
+          "minimumPricePerKwh": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "The lowest export price, per kWh in the site currency, at which export is on. Between -100 and 100.",
+            "format": "double"
+          },
+          "enabled": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "True to let Gleanvolt switch export by the export price (needs an export price: a grid price plugin, or fixed export prices on the tariff); false stops it, and if export is off then, the maximum export power is written back at the next poll (unless dry run is on)."
+          },
+          "dryRun": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "True to decide and report without writing anything to the inverter (a saved maximum export power included), false to write."
+          },
+          "maximumExportPowerKw": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "The maximum export power, in kW: the inverter's export limit. Only while export control is disabled (409 while it is enabled): it is written to the inverter at the next poll, like setting it in the SolaX app; only dry run stops the write (then it is written once dry run is off). From 0.1 up to the inverter's capacity (`Pv:InverterCapacityKw`) when it is set, else 655.35.",
+            "format": "double"
+          },
+          "priceBasis": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Which export price the minimum is compared with: `final` (the default) or `spot`. Spot is 400 while the tariff prices export itself (fixed export prices have no spot price).",
+                "$ref": "#/components/schemas/PriceBasis"
+              }
+            ]
+          }
+        },
+        "description": "Changes to grid export control, the same as on the Grid export tab: its two switches, the minimum price and the\nmaximum export power. A field left out is left as it is. Each takes effect at the next poll; the configuration's\n`GridExport:Enabled`/`DryRun` only seed the switches."
+      },
+      "GridPriceSeriesResponse": {
+        "required": [
+          "from",
+          "to",
+          "count",
+          "slots"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "description": "The start of the range that was queried, inclusive.",
+            "format": "date-time"
+          },
+          "to": {
+            "type": "string",
+            "description": "The end of the range that was queried, exclusive.",
+            "format": "date-time"
+          },
+          "count": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "How many slots came back.",
+            "format": "int32"
+          },
+          "slots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GridPriceSlotResponse"
+            },
+            "description": "Every stored slot that overlaps the range, so one straddling either end is included."
+          }
+        },
+        "description": "The grid price slots for a requested range, oldest first."
+      },
+      "GridPriceSlotResponse": {
+        "required": [
+          "start",
+          "end",
+          "currency",
+          "import",
+          "export"
+        ],
+        "type": "object",
+        "properties": {
+          "start": {
+            "type": "string",
+            "description": "Start of the slot, inclusive.",
+            "format": "date-time"
+          },
+          "end": {
+            "type": "string",
+            "description": "End of the slot, exclusive.",
+            "format": "date-time"
+          },
+          "currency": {
+            "type": "string",
+            "description": "ISO 4217 code of both directions' prices."
+          },
+          "import": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "What a kWh bought from the grid costs; null when the provider does not price import.",
+                "$ref": "#/components/schemas/GridSlotPriceResponse"
+              }
+            ]
+          },
+          "export": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "What a kWh sold to the grid earns; null when the provider does not price export.",
+                "$ref": "#/components/schemas/GridSlotPriceResponse"
+              }
+            ]
+          }
+        },
+        "description": "One grid price slot as the grid-price provider published it, over a stretch of 5 to 60 minutes."
+      },
+      "GridPriceTimelineResponse": {
+        "required": [
+          "from",
+          "to",
+          "currency",
+          "slots"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "description": "The start of the range that was queried, inclusive.",
+            "format": "date-time"
+          },
+          "to": {
+            "type": "string",
+            "description": "The end of the range that was queried, exclusive.",
+            "format": "date-time"
+          },
+          "currency": {
+            "type": "string",
+            "description": "ISO 4217 code of every price: the site's."
+          },
+          "slots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResolvedGridPriceResponse"
+            },
+            "description": "The stretches, in order and without overlap; a stretch where nothing is known is left out."
+          }
+        },
+        "description": "The resolved price timeline for a requested range."
+      },
+      "GridPricing": {
+        "enum": [
+          "fixed",
+          "spot"
+        ],
+        "description": "How one direction of grid energy is priced (the grid-price design, 2026-12-10).\n\n- `fixed`: The tariff's own prices are the whole price: import's low/high price, export's low/high export price.\n\n- `spot`: The grid price plugin's price. For import, the tariff's low/high price is then distribution and is added to it; for export the plugin's price is the whole price."
+      },
+      "GridSlotPriceResponse": {
+        "required": [
+          "spotPerKwh",
+          "finalPerKwh"
+        ],
+        "type": "object",
+        "properties": {
+          "spotPerKwh": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "The raw market price, without fees, distribution or tax; null when not known (prices stored before grid prices carried none).",
+            "format": "double"
+          },
+          "finalPerKwh": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "The price on the owner's terms as the provider knows them. For import: what the owner pays before distribution.\nFor export: what the owner is paid.",
+            "format": "double"
+          }
+        },
+        "description": "One direction's price in a slot, per kWh. Either may be negative."
+      },
       "HealthResponse": {
         "required": [
           "ok",
@@ -2584,17 +3463,17 @@
               "null",
               "boolean"
             ],
-            "description": "With true, `fastNoBattery` waits through high tariff and charges flat out in low."
+            "description": "True: `fastNoBattery` charges only at or under the low tariff's price."
           },
           "solarGrid": {
             "type": [
               "null",
               "boolean"
             ],
-            "description": "With true, high tariff pauses `solarGrid`, sun or not."
+            "description": "True: `solarGrid` likewise."
           }
         },
-        "description": "Change <i>low tariff only</i> for one or both of the modes that buy from the grid (issue #274). A\nfield left out, or null, is left as it is."
+        "description": "Deprecated: use PUT /charging/price-limit. Change <i>low tariff only</i> for one or both of the modes that buy from\nthe grid. True turns the mode's price limit on at the tariff's low import price; false turns it off. A field left\nout, or null, is left as it is."
       },
       "LowTariffOnlyResponse": {
         "required": [
@@ -2606,18 +3485,18 @@
         "properties": {
           "fastNoBattery": {
             "type": "boolean",
-            "description": "Whether `fastNoBattery` waits for low tariff."
+            "description": "Whether `fastNoBattery`'s price limit is on."
           },
           "solarGrid": {
             "type": "boolean",
-            "description": "Whether `solarGrid` does."
+            "description": "Whether `solarGrid`'s is."
           },
           "tariffKnown": {
             "type": "boolean",
-            "description": "Whether there is a tariff to wait for. False with no tariff selected (see GET /tariff), and then a flag\nthat is on is ignored: the mode charges whatever the hour."
+            "description": "Whether a tariff is selected (see GET /tariff)."
           }
         },
-        "description": "<i>Low tariff only</i> as the controller is using it. Takes effect on the next poll, including for a\nmode already running, and is kept across restarts."
+        "description": "Deprecated: read GET /charging/price-limit. Whether each mode's price limit is on."
       },
       "LowTariffStatusResponse": {
         "required": [
@@ -2645,6 +3524,86 @@
           }
         },
         "description": "What <i>low tariff only</i> is doing for the mode driving."
+      },
+      "PriceBasis": {
+        "enum": [
+          "final",
+          "spot"
+        ],
+        "description": "Which price a rule judges by: the final price (what is paid or earned), or the market's spot price alone.\n\n- `final`: The final price.\n\n- `spot`: The spot price, known only for a direction priced by the grid price plugin.",
+        "default": "final"
+      },
+      "PriceGateReason": {
+        "enum": [
+          "aboveLimit",
+          "noPrice",
+          null
+        ],
+        "description": "Why a price limit holds charging back.\n\n- `aboveLimit`: The import price is above the limit.\n\n- `noPrice`: No import price is known for now."
+      },
+      "PriceLimitStatusResponse": {
+        "required": [
+          "waiting",
+          "until",
+          "reason",
+          "pricePerKwh",
+          "limitPerKwh",
+          "knownUntil"
+        ],
+        "type": "object",
+        "properties": {
+          "waiting": {
+            "type": "boolean",
+            "description": "True while the mode holds the car back: the import price is above the limit, or unknown."
+          },
+          "until": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "While waiting, when the price next falls to the limit; null when that is not known.",
+            "format": "date-time"
+          },
+          "reason": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "`aboveLimit` or `noPrice` while waiting; null otherwise.",
+                "$ref": "#/components/schemas/PriceGateReason"
+              }
+            ]
+          },
+          "pricePerKwh": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "The import final price now, in the site currency, when known.",
+            "format": "double"
+          },
+          "limitPerKwh": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "The limit.",
+            "format": "double"
+          },
+          "knownUntil": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Where the known prices end; null with none known.",
+            "format": "date-time"
+          }
+        },
+        "description": "What the price limit is doing for the mode driving."
       },
       "ProblemDetails": {
         "type": "object",
@@ -2683,6 +3642,70 @@
             ]
           }
         }
+      },
+      "ResolvedGridPriceResponse": {
+        "required": [
+          "start",
+          "end",
+          "importFinalPerKwh",
+          "importSpotPerKwh",
+          "exportFinalPerKwh",
+          "exportSpotPerKwh"
+        ],
+        "type": "object",
+        "properties": {
+          "start": {
+            "type": "string",
+            "description": "Start of the stretch, inclusive.",
+            "format": "date-time"
+          },
+          "end": {
+            "type": "string",
+            "description": "End of the stretch, exclusive.",
+            "format": "date-time"
+          },
+          "importFinalPerKwh": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "What a kWh bought costs, distribution included.",
+            "format": "double"
+          },
+          "importSpotPerKwh": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "The market price of import, when import is priced by the grid price plugin.",
+            "format": "double"
+          },
+          "exportFinalPerKwh": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "What a kWh sold earns.",
+            "format": "double"
+          },
+          "exportSpotPerKwh": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "The market price of export, when export is priced by the grid price plugin.",
+            "format": "double"
+          }
+        },
+        "description": "One stretch of the resolved price timeline: import and export, final and spot, per kWh. Null is not known."
       },
       "SessionDetailResponse": {
         "required": [
@@ -3296,7 +4319,7 @@
           },
           "model": {
             "type": "string",
-            "description": "What the box is. <b>Reported, not acted on:</b> what the controller speaks to the inverter is chosen by\nthe site's `InverterDriver`, so this says what the operator believes is on the other end of the\naddress, not what the controller is speaking."
+            "description": "What the box is, as the device's plugin describes it. <b>Reported, not acted on.</b>"
           },
           "host": {
             "type": "string",
@@ -3437,7 +4460,7 @@
           },
           "inverterDriver": {
             "type": "string",
-            "description": "The driver that reads and controls the inverter (`Pv:Inverter:Driver`): `solax` or `huawei`."
+            "description": "The driver that reads and controls the inverter, as its plugin describes itself (such as `solax`), or\nempty until an inverter plugin has connected."
           }
         },
         "description": "The installation this API speaks for (issue #111): which system, where it is, what the array does,\nand which boxes it is made of.\n\nThe first question a program should be able to ask — an MCP client above all — is what am I\nconnected to. Every other endpoint answers what it is doing, and a caller that cannot tell\ntwo installations apart cannot safely act on either.\n\nEvery measurement is nullable and null means unset, never zero: a defaulted site is a\nsite in the Atlantic facing north with no capacity, and a client that cannot tell \"not configured\"\nfrom \"zero\" will draw exactly that conclusion."
@@ -3881,7 +4904,7 @@
                 "type": "null"
               },
               {
-                "description": "What <i>low tariff only</i> is doing for the mode driving (issue #274): waiting through high tariff\nuntil when, or set with no tariff to wait for. Null while that mode has the option off, or has none.",
+                "description": "Deprecated: read PriceLimit. What <i>low tariff only</i>, now the price limit, is doing for the\nmode driving; `ignored` is always false. Removed in the release after next.",
                 "$ref": "#/components/schemas/LowTariffStatusResponse"
               }
             ]
@@ -3953,6 +4976,17 @@
             ],
             "description": "When the running mode was suspended for the charger (issue #441); null while it isn't. The mode stays selected\nand resumes by itself when the charger is back.",
             "format": "date-time"
+          },
+          "priceLimit": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "What the price limit is doing for the mode driving: waiting while the import price is above the limit or unknown,\nand until when. Null while that mode has the limit off, or has none.",
+                "$ref": "#/components/schemas/PriceLimitStatusResponse"
+              }
+            ]
           }
         },
         "description": "What the controller is doing right now: one poll's worth of the whole site, as the control loop\nlast read it.\n\nEvery power is instantaneous and in watts, signed the way the hardware reports it, and every\nenergy is in watt-hours. timestamp is when the poll behind these figures completed — check\nit before drawing conclusions from anything else here."
@@ -4443,6 +5477,16 @@
             ],
             "description": "When the rate next changes, or null when that is beyond what the strategy knows.",
             "format": "date-time"
+          },
+          "exportPricePerKwh": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "What a kWh exported now earns on fixed export pricing: the window's own, or the rate's; null without either.",
+            "format": "double"
           }
         },
         "description": "The rate at one moment."
@@ -4641,6 +5685,48 @@
               "object"
             ],
             "description": "Strategies' own settings by key (`table` for `Table`: `weekday` and `weekend`\nlists of `{ \"start\": \"HH:mm\", \"end\": \"HH:mm\" }`, with an end of `24:00` allowed). A key\ngiven replaces that strategy's settings; one left out is kept as it is, so selecting a strategy never\ncosts another one its settings."
+          },
+          "importPricing": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "How import is priced: `fixed` (the low and high prices are the whole price) or `spot` (the grid-price\nprovider's price, with the low and high prices added as distribution). Left out, the stored one is kept.",
+                "$ref": "#/components/schemas/GridPricing"
+              }
+            ]
+          },
+          "exportPricing": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "How export is priced: `fixed` (the export prices below) or `spot` (the grid-price provider's). Left out,\nthe stored export pricing and export prices are all kept; given, the export prices are taken as sent, a null\nclearing one.",
+                "$ref": "#/components/schemas/GridPricing"
+              }
+            ]
+          },
+          "exportLowPricePerKwh": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "What a kWh exported in low tariff earns, for fixed export.",
+            "format": "double"
+          },
+          "exportHighPricePerKwh": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "What a kWh exported in high tariff earns, for fixed export.",
+            "format": "double"
           }
         },
         "description": "The tariff settings to store (issue #265), as Settings saves them: the selection, the shared prices,\nand strategies' own settings under their keys. Applied at once, with no restart."
@@ -4651,7 +5737,11 @@
           "lowPricePerKwh",
           "highPricePerKwh",
           "settings",
-          "warnings"
+          "warnings",
+          "importPricing",
+          "exportPricing",
+          "exportLowPricePerKwh",
+          "exportHighPricePerKwh"
         ],
         "type": "object",
         "properties": {
@@ -4689,6 +5779,34 @@
               "$ref": "#/components/schemas/TariffProblemResponse"
             },
             "description": "What a save went through despite: odd, not unusable. Empty on a read."
+          },
+          "importPricing": {
+            "description": "How import is priced: `fixed` or `spot`.",
+            "$ref": "#/components/schemas/GridPricing"
+          },
+          "exportPricing": {
+            "description": "How export is priced: `fixed` or `spot`.",
+            "$ref": "#/components/schemas/GridPricing"
+          },
+          "exportLowPricePerKwh": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "The low-tariff export price per kWh, or null.",
+            "format": "double"
+          },
+          "exportHighPricePerKwh": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "The high-tariff export price per kWh, or null.",
+            "format": "double"
           }
         },
         "description": "The tariff settings as stored."
@@ -4724,6 +5842,16 @@
               "string"
             ],
             "description": "The price throughout it: the window's own, or its rate's shared one; null without either.",
+            "format": "double"
+          },
+          "exportPricePerKwh": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "The fixed export price throughout it: the window's own, or its rate's; null without either.",
             "format": "double"
           }
         },
@@ -4943,11 +6071,11 @@
         "properties": {
           "source": {
             "type": "string",
-            "description": "Which feed: `external` for an external provider, else the manufacturer feed's id\n(`vw-website`, `skoda`, `vw-group`). For display and monitoring; it may grow."
+            "description": "Which feed: `external`, a car plugin. The built-in manufacturer feeds' ids (`vw-website`,\n`skoda`, `vw-group`) went with them in #477. For display and monitoring; it may grow."
           },
           "name": {
             "type": "string",
-            "description": "What to show for it: \"volkswagen.de\", \"MyŠkoda\", or the external provider's name."
+            "description": "What to show for it: the car plugin's name."
           },
           "health": {
             "description": "Whether it can currently produce a reading.",
@@ -4962,7 +6090,7 @@
           "degraded",
           "needsOwner"
         ],
-        "description": "Whether a manufacturer's feed can currently produce a reading — three states, because those are\nthe three different things an owner can do about it (issue #140).\n\nThe distinction that matters is VehicleSourceState.Degraded against\nVehicleSourceState.NeedsOwner. Both leave the reading ageing on the dashboard, and they call for\nopposite responses: one clears itself and wants nothing, the other will never clear until somebody\nopens a browser. A card that showed them alike would waste the only information the owner can act\non — and a charger sitting idle is already the most convincing impersonation of a fault this\ncontroller can produce.Deliberately not a taxonomy of failures. The service knows a dozen ways an exchange can go\nwrong (VwGroupFailure alone has nine members); what leaves the service is which of these\nthree the owner is in, plus a sentence. Anything finer is a second service's argument to make.\n\n- `ok`: The last fetch produced a reading. Nothing to say and nothing to do.\n\n- `degraded`: The feed is trying and not currently succeeding: a 5xx, a timeout, a session that expired, a data request that has not been filled yet — or simply nothing fetched so far. Self-clearing, so it is reported without alarm and the reading is left to age.\n\n- `needsOwner`: Nothing this process can do will fix it: a refused password, a consent screen, an OTP, a CAPTCHA, or a portal setting only the owner can make. The service stops asking here rather than replaying a password at a real identity provider on a clock, which is how accounts get locked."
+        "description": "Whether a manufacturer's feed can currently produce a reading — three states, because those are\nthe three different things an owner can do about it (issue #140).\n\nThe distinction that matters is VehicleSourceState.Degraded against\nVehicleSourceState.NeedsOwner. Both leave the reading ageing on the dashboard, and they call for\nopposite responses: one clears itself and wants nothing, the other will never clear until somebody\nopens a browser. A card that showed them alike would waste the only information the owner can act\non — and a charger sitting idle is already the most convincing impersonation of a fault this\ncontroller can produce.Deliberately not a taxonomy of failures. The service knows a dozen ways an exchange can go\nwrong (the Data Act portal's client once had nine); what leaves the service is which of these\nthree the owner is in, plus a sentence. Anything finer is a second service's argument to make.\n\n- `ok`: The last fetch produced a reading. Nothing to say and nothing to do.\n\n- `degraded`: The feed is trying and not currently succeeding: a 5xx, a timeout, a session that expired, a data request that has not been filled yet — or simply nothing fetched so far. Self-clearing, so it is reported without alarm and the reading is left to age.\n\n- `needsOwner`: Nothing this process can do will fix it: a refused password, a consent screen, an OTP, a CAPTCHA, or a portal setting only the owner can make. The service stops asking here rather than replaying a password at a real identity provider on a clock, which is how accounts get locked."
       },
       "WeatherResponse": {
         "required": [

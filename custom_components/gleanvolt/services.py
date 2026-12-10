@@ -32,6 +32,7 @@ ATTR_PRIORITY = "priority"
 ATTR_REST_SOC = "rest_soc"
 ATTR_SUN_ONLY = "sun_only"
 ATTR_LOW_TARIFF_ONLY = "low_tariff_only"
+ATTR_MAX_PRICE = "max_price_per_kwh"
 
 SERVICE_START = "start_charging"
 SERVICE_STOP = "stop_charging"
@@ -48,6 +49,8 @@ _TARGETED = {
     vol.Optional(ATTR_REST_SOC): _SOC,
     vol.Optional(ATTR_SUN_ONLY, default=False): cv.boolean,
     vol.Optional(ATTR_LOW_TARIFF_ONLY, default=False): cv.boolean,
+    # Gleanvolt 1.5 and later: charge only while the import price is at most this.
+    vol.Optional(ATTR_MAX_PRICE): vol.All(vol.Coerce(float), vol.Range(min=-100, max=100)),
 }
 
 START_SCHEMA = vol.Schema(
@@ -96,6 +99,8 @@ def _target(data: dict[str, Any]) -> dict[str, Any]:
         data.get(ATTR_REST_SOC),
         data[ATTR_SUN_ONLY],
         data[ATTR_LOW_TARIFF_ONLY],
+        ATTR_MAX_PRICE in data,
+        data.get(ATTR_MAX_PRICE),
     )
 
 

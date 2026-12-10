@@ -23,6 +23,7 @@
       "car_reading_age": { "default": "mdi:car-clock" },
       "tariff_change": { "default": "mdi:clock-outline" },
       "grid_price": { "default": "mdi:cash" },
+      "export_price": { "default": "mdi:cash-plus" },
       "charging_from": { "default": "mdi:clock-start" },
       "target_hold_until": { "default": "mdi:clock-end" },
       "fast_start": { "default": "mdi:clock-start" },
@@ -50,7 +51,10 @@
       "target_rest_soc": { "default": "mdi:battery-clock" },
       "min_battery_soc": { "default": "mdi:battery-arrow-down" },
       "soc_resume_margin": { "default": "mdi:battery-arrow-up" },
-      "min_solar_surplus": { "default": "mdi:solar-power-variant" }
+      "min_solar_surplus": { "default": "mdi:solar-power-variant" },
+      "fast_price_limit_max": { "default": "mdi:cash-lock" },
+      "solar_grid_price_limit_max": { "default": "mdi:cash-lock" },
+      "target_price_limit_max": { "default": "mdi:cash-lock" }
     },
     "datetime": {
       "fast_departure": { "default": "mdi:car-clock" },
@@ -60,9 +64,12 @@
       "battery_discharge_hold": { "default": "mdi:battery-lock" },
       "fast_low_tariff_only": { "default": "mdi:cash-clock" },
       "solar_grid_low_tariff_only": { "default": "mdi:cash-clock" },
+      "fast_price_limit": { "default": "mdi:cash-lock" },
+      "solar_grid_price_limit": { "default": "mdi:cash-lock" },
       "forecasted_until_full": { "default": "mdi:battery-arrow-up" },
       "target_sun_only": { "default": "mdi:white-balance-sunny" },
-      "target_low_tariff_only": { "default": "mdi:cash-clock" }
+      "target_low_tariff_only": { "default": "mdi:cash-clock" },
+      "target_price_limit": { "default": "mdi:cash-lock" }
     },
     "button": {
       "start_mode": { "default": "mdi:play-circle-outline" },

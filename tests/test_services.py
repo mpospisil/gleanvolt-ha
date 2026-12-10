@@ -7,6 +7,7 @@ from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
+import voluptuous as vol
 
 from custom_components.gleanvolt.const import DOMAIN
 
@@ -42,6 +43,33 @@ async def test_start_targeted(
     assert body["target"]["editable"] == {"lowTariffOnly": True}
     assert body["target"]["departBy"].startswith("2030-01-02T07:00:00")
     assert hass.states.get("select.home_roof_charge_mode").state == "targeted"
+
+
+async def test_start_targeted_with_a_max_price(
+    hass: HomeAssistant, loaded_entry: MockConfigEntry, aioclient_mock: AiohttpClientMocker
+) -> None:
+    aioclient_mock.post(f"{BASE}/charging/start", json=action(status=STATUS))
+    await hass.services.async_call(
+        DOMAIN,
+        "start_charging",
+        {"mode": "targeted", "target_soc": 80, "max_price_per_kwh": -0.25},
+        blocking=True,
+    )
+    [body] = _bodies(aioclient_mock, "/charging/start")
+    assert body["target"]["editable"] == {"priceLimit": {"enabled": True, "maxPricePerKwh": -0.25}}
+
+
+async def test_max_price_out_of_range_is_refused(
+    hass: HomeAssistant, loaded_entry: MockConfigEntry
+) -> None:
+    with pytest.raises(vol.Invalid):
+        await hass.services.async_call(
+            DOMAIN,
+            "preview_targeted",
+            {"target_soc": 80, "max_price_per_kwh": 101},
+            blocking=True,
+            return_response=True,
+        )
 
 
 async def test_start_fast_energy(

@@ -61,6 +61,13 @@ start_charging:
       default: false
       selector:
         boolean:
+    max_price_per_kwh:
+      selector:
+        number:
+          min: -100
+          max: 100
+          step: 0.01
+          mode: box
 
 stop_charging:
   fields:
@@ -113,3 +120,10 @@ preview_targeted:
       default: false
       selector:
         boolean:
+    max_price_per_kwh:
+      selector:
+        number:
+          min: -100
+          max: 100
+          step: 0.01
+          mode: box

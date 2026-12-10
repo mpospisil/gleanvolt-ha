@@ -261,6 +261,9 @@
       "grid_price": {
         "name": "Grid price"
       },
+      "export_price": {
+        "name": "Export price"
+      },
       "last_poll_age": {
         "name": "Last poll age"
       },
@@ -363,6 +366,15 @@
       },
       "min_solar_surplus": {
         "name": "Min solar surplus"
+      },
+      "fast_price_limit_max": {
+        "name": "Fast max price"
+      },
+      "solar_grid_price_limit_max": {
+        "name": "SolarGrid max price"
+      },
+      "target_price_limit_max": {
+        "name": "Target max price"
       }
     },
     "datetime": {
@@ -383,6 +395,12 @@
       "solar_grid_low_tariff_only": {
         "name": "SolarGrid low tariff only"
       },
+      "fast_price_limit": {
+        "name": "Fast price limit"
+      },
+      "solar_grid_price_limit": {
+        "name": "SolarGrid price limit"
+      },
       "forecasted_until_full": {
         "name": "Forecasted until full"
       },
@@ -391,6 +409,9 @@
       },
       "target_low_tariff_only": {
         "name": "Target low tariff only"
+      },
+      "target_price_limit": {
+        "name": "Target price limit"
       }
     },
     "button": {
@@ -499,6 +520,10 @@
         "low_tariff_only": {
           "name": "Low tariff only",
           "description": "Targeted: charge only in low tariff."
+        },
+        "max_price_per_kwh": {
+          "name": "Max price",
+          "description": "Targeted: charge only while the import price, distribution included, is at most this, per kWh in the site currency. Gleanvolt 1.5 and later."
         }
       }
     },
@@ -547,6 +572,10 @@
         "low_tariff_only": {
           "name": "Low tariff only",
           "description": "Targeted: charge only in low tariff."
+        },
+        "max_price_per_kwh": {
+          "name": "Max price",
+          "description": "Targeted: charge only while the import price, distribution included, is at most this, per kWh in the site currency. Gleanvolt 1.5 and later."
         }
       }
     }

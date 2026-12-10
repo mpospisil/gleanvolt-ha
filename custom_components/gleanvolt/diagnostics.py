@@ -29,6 +29,8 @@ async def async_get_config_entry_diagnostics(
         "vehicle": slow.vehicle if slow else None,
         "tariff": slow.tariff if slow else None,
         "low_tariff_only": slow.low_tariff_only if slow else None,
+        "price_limit": slow.price_limit if slow else None,
+        "grid_prices": slow.grid_prices if slow else None,
         "until_full": slow.until_full if slow else None,
         "forecast": {
             key: value for key, value in (slow.forecast if slow else {}).items() if key != "periods"

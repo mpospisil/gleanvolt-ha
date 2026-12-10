@@ -298,6 +298,22 @@ GRID_PRICE = GleanvoltSensorDescription(
     suggested_display_precision=2,
 )
 
+# Gleanvolt 1.5 and later: from the resolved timeline, so a spot-priced import includes distribution.
+RESOLVED_GRID_PRICE = GleanvoltSensorDescription(
+    key="grid_price",
+    source="grid_prices",
+    path="now.importFinalPerKwh",
+    state_class=SensorStateClass.MEASUREMENT,
+    suggested_display_precision=2,
+)
+EXPORT_PRICE = GleanvoltSensorDescription(
+    key="export_price",
+    source="grid_prices",
+    path="now.exportFinalPerKwh",
+    state_class=SensorStateClass.MEASUREMENT,
+    suggested_display_precision=2,
+)
+
 
 async def async_setup_entry(
     hass: HomeAssistant,
@@ -308,7 +324,11 @@ async def async_setup_entry(
     entities: list[SensorEntity] = [
         GleanvoltSensor(runtime, description) for description in SENSORS
     ]
-    entities.append(GleanvoltGridPrice(runtime, GRID_PRICE))
+    if runtime.has_price_limit:
+        entities.append(GleanvoltGridPrice(runtime, RESOLVED_GRID_PRICE))
+        entities.append(GleanvoltGridPrice(runtime, EXPORT_PRICE))
+    else:
+        entities.append(GleanvoltGridPrice(runtime, GRID_PRICE))
     if runtime.has_charger_availability:
         entities.append(GleanvoltCharger(runtime, CHARGER))
         entities.append(GleanvoltSensor(runtime, SUSPENDED_SINCE))
@@ -343,7 +363,7 @@ class GleanvoltSensor(GleanvoltCoordinatorEntity, SensorEntity):
 
 
 class GleanvoltGridPrice(GleanvoltSensor):
-    """What a grid kWh costs now, in the tariff's currency: the energy dashboard's current price."""
+    """What a grid kWh costs (or earns) now, in the site currency: the energy dashboard's current price."""
 
     @property
     def native_unit_of_measurement(self) -> str | None:

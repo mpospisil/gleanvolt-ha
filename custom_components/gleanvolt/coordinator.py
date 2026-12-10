@@ -75,6 +75,8 @@ class SlowData:
     vehicle: dict[str, Any] = field(default_factory=dict)
     tariff: dict[str, Any] = field(default_factory=dict)
     low_tariff_only: dict[str, Any] = field(default_factory=dict)
+    price_limit: dict[str, Any] = field(default_factory=dict)
+    grid_prices: dict[str, Any] = field(default_factory=dict)
     until_full: dict[str, Any] = field(default_factory=dict)
     forecast: dict[str, Any] = field(default_factory=dict)
     health: dict[str, Any] = field(default_factory=dict)
@@ -83,8 +85,21 @@ class SlowData:
         return getattr(self, name)
 
 
+def current_price(timeline: dict[str, Any], now: datetime) -> dict[str, Any]:
+    """The timeline's currency and the stretch ``now`` falls in (``now`` is None between known prices)."""
+    current = None
+    for slot in timeline.get("slots") or []:
+        start = dt_util.parse_datetime(slot.get("start") or "")
+        end = dt_util.parse_datetime(slot.get("end") or "")
+        if start is not None and end is not None and start <= now < end:
+            current = slot
+            break
+    return {"currency": timeline.get("currency"), "now": current}
+
+
 class GleanvoltSlowCoordinator(DataUpdateCoordinator[SlowData]):
-    """Every minute: vehicle, tariff and the two options; ``/health`` every five.
+    """Every minute: vehicle, tariff, the two options (the price limits and the grid prices on Gleanvolt
+    1.5 and later, in place of low tariff only), until full and the forecast; ``/health`` every five.
 
     Never ``/forecast?weather=true``: that fetches weather on every call.
     """
@@ -95,6 +110,7 @@ class GleanvoltSlowCoordinator(DataUpdateCoordinator[SlowData]):
         entry: ConfigEntry,
         client: GleanvoltClient,
         health: dict[str, Any],
+        price_limit: bool = False,
     ) -> None:
         super().__init__(
             hass,
@@ -105,6 +121,7 @@ class GleanvoltSlowCoordinator(DataUpdateCoordinator[SlowData]):
         )
         self.client = client
         self._health = health
+        self._price_limit = price_limit
         self._health_at: datetime = dt_util.utcnow()
 
     async def _async_update_data(self) -> SlowData:
@@ -112,10 +129,17 @@ class GleanvoltSlowCoordinator(DataUpdateCoordinator[SlowData]):
             if dt_util.utcnow() - self._health_at >= HEALTH_INTERVAL:
                 self._health = await self.client.health()
                 self._health_at = dt_util.utcnow()
+            if self._price_limit:
+                limits = {
+                    "price_limit": await self.client.price_limit(),
+                    "grid_prices": current_price(await self.client.grid_prices(), dt_util.utcnow()),
+                }
+            else:
+                limits = {"low_tariff_only": await self.client.low_tariff_only()}
             return SlowData(
                 vehicle=await self.client.vehicle(),
                 tariff=await self.client.tariff(),
-                low_tariff_only=await self.client.low_tariff_only(),
+                **limits,
                 until_full=await self.client.until_full(),
                 forecast=await self.client.forecast(),
                 health=self._health,

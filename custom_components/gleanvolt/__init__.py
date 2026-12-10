@@ -91,8 +91,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: GleanvoltConfigEntry) ->
 
     interval = timedelta(seconds=entry.options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL))
     status = GleanvoltStatusCoordinator(hass, entry, client, interval)
-    slow = GleanvoltSlowCoordinator(hass, entry, client, health)
     await status.async_config_entry_first_refresh()
+    # Gleanvolt 1.5 and later: decided by the field rather than the version, as a build from main
+    # reports the line's x.y.0-dev until its next release.
+    price_limit = "priceLimit" in (status.data or {})
+    slow = GleanvoltSlowCoordinator(hass, entry, client, health, price_limit)
     await slow.async_config_entry_first_refresh()
 
     entry.runtime_data = GleanvoltRuntime(
@@ -102,6 +105,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: GleanvoltConfigEntry) ->
         system_id=health["systemId"],
         system_name=health.get("systemName") or "Gleanvolt",
         version=health.get("version") or "",
+        has_price_limit=price_limit,
     )
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
