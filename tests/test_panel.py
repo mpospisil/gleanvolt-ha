@@ -10,8 +10,11 @@ from unittest.mock import AsyncMock, MagicMock, patch
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.gleanvolt import panel
+
+from .conftest import HEALTH_1_5, STATUS_1_5, mock_api
 
 SCRIPT = (
     Path(__file__).parent.parent / "custom_components" / "gleanvolt" / "frontend" / "gleanvolt.js"
@@ -41,15 +44,28 @@ def _keys(layout: dict) -> set[str]:
 
 
 async def test_layout_names_only_real_entities(
-    hass: HomeAssistant, loaded_entry: MockConfigEntry
+    hass: HomeAssistant, loaded_entry: MockConfigEntry, aioclient_mock: AiohttpClientMocker
 ) -> None:
-    """Every "domain.key" in the card is an entity this integration makes, found the card's way."""
-    made = {
-        f"{entry.domain}.{entry.translation_key}"
-        for entry in er.async_entries_for_config_entry(er.async_get(hass), loaded_entry.entry_id)
-    }
+    """Every "domain.key" in the card is an entity this integration makes, found the card's way: on
+    1.4 or, for the price limits and the export price, on 1.5."""
+
+    def made() -> set[str]:
+        return {
+            f"{entry.domain}.{entry.translation_key}"
+            for entry in er.async_entries_for_config_entry(
+                er.async_get(hass), loaded_entry.entry_id
+            )
+        }
+
+    on_1_4 = made()
+    aioclient_mock.clear_requests()
+    mock_api(aioclient_mock, health=HEALTH_1_5, status=STATUS_1_5)
+    assert await hass.config_entries.async_reload(loaded_entry.entry_id)
+    await hass.async_block_till_done()
+    on_1_5 = made()
+    assert "switch.fast_price_limit" in on_1_5
     layout = _layout()
-    assert sorted(_keys(layout) - made) == []
+    assert sorted(_keys(layout) - on_1_4 - on_1_5) == []
     # A tab per mode that can be started, and the picker offers exactly those.
     picker = hass.states.get("select.home_roof_mode_to_start")
     assert list(layout["modes"]) == picker.attributes["options"]

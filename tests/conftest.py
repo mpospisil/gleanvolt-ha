@@ -1,4 +1,4 @@
-"""Fixtures: a Gleanvolt 1.3.2 (or, for the gates, 1.3.0 and 1.2.0) answering on 192.168.1.20:8090, mocked at the HTTP layer."""
+"""Fixtures: a Gleanvolt 1.3.2 (or, for the gates, 1.5.0, 1.3.0 and 1.2.0) answering on 192.168.1.20:8090, mocked at the HTTP layer."""
 
 from __future__ import annotations
 
@@ -80,6 +80,10 @@ STATUS: dict[str, Any] = {
     "suspendedSince": None,
 }
 
+# The price limit and the grid prices (gleanvolt #538) came in 1.5: its /status carries priceLimit.
+HEALTH_1_5: dict[str, Any] = {**HEALTH, "version": "1.5.0 (cfac796)"}
+STATUS_1_5: dict[str, Any] = {**STATUS, "priceLimit": None}
+
 # Charger availability (#441) came in 1.3.1: a 1.3.0 /status has the settings and not these.
 CHARGER_FIELDS = ("chargerAvailable", "chargerState", "chargerReason", "suspendedSince")
 HEALTH_1_3_0: dict[str, Any] = {**HEALTH, "version": "1.3.0 (8c1d2e4)"}
@@ -120,6 +124,35 @@ TARIFF: dict[str, Any] = {
 }
 
 LOW_TARIFF_ONLY = {"fastNoBattery": False, "solarGrid": True, "tariffKnown": True}
+PRICE_LIMIT: dict[str, Any] = {
+    "fastNoBattery": {"enabled": False, "maxPricePerKwh": 3.0},
+    "solarGrid": {"enabled": True, "maxPricePerKwh": 2.5},
+    "lowTariffPricePerKwh": 2.5,
+    "currency": "CZK",
+}
+GRID_PRICES: dict[str, Any] = {
+    "from": "2026-11-13T00:00:00+01:00",
+    "to": "2026-11-15T00:00:00+01:00",
+    "currency": "CZK",
+    "slots": [
+        {
+            "start": "2000-01-01T00:00:00+00:00",
+            "end": "2000-01-01T01:00:00+00:00",
+            "importFinalPerKwh": 9.0,
+            "importSpotPerKwh": 7.0,
+            "exportFinalPerKwh": 1.0,
+            "exportSpotPerKwh": 1.2,
+        },
+        {
+            "start": "2000-01-01T01:00:00+00:00",
+            "end": "2100-01-01T00:00:00+00:00",
+            "importFinalPerKwh": 4.25,
+            "importSpotPerKwh": 2.1,
+            "exportFinalPerKwh": 1.75,
+            "exportSpotPerKwh": 2.0,
+        },
+    ],
+}
 UNTIL_FULL = {"untilFull": False, "session": None}
 FORECAST: dict[str, Any] = {
     "retrievedAt": "2026-11-13T06:00:00+01:00",
@@ -165,6 +198,8 @@ def mock_api(
     aioclient_mock.get(f"{BASE}/vehicle", json=VEHICLE)
     aioclient_mock.get(f"{BASE}/tariff", json=TARIFF)
     aioclient_mock.get(f"{BASE}/charging/low-tariff-only", json=LOW_TARIFF_ONLY)
+    aioclient_mock.get(f"{BASE}/charging/price-limit", json=PRICE_LIMIT)
+    aioclient_mock.get(f"{BASE}/grid-prices/timeline", json=GRID_PRICES)
     aioclient_mock.get(f"{BASE}/charging/until-full", json=UNTIL_FULL)
     aioclient_mock.get(f"{BASE}/forecast", json=FORECAST)
 

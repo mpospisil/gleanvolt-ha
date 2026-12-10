@@ -261,6 +261,9 @@
       "grid_price": {
         "name": "Cena ze sítě"
       },
+      "export_price": {
+        "name": "Cena za export"
+      },
       "last_poll_age": {
         "name": "Stáří posledního čtení"
       },
@@ -363,6 +366,15 @@
       },
       "min_solar_surplus": {
         "name": "Minimální solární přebytek"
+      },
+      "fast_price_limit_max": {
+        "name": "Naplno: max. cena"
+      },
+      "solar_grid_price_limit_max": {
+        "name": "SolarGrid: max. cena"
+      },
+      "target_price_limit_max": {
+        "name": "Cíl: max. cena"
       }
     },
     "datetime": {
@@ -383,6 +395,12 @@
       "solar_grid_low_tariff_only": {
         "name": "SolarGrid: jen nízký tarif"
       },
+      "fast_price_limit": {
+        "name": "Naplno: cenový limit"
+      },
+      "solar_grid_price_limit": {
+        "name": "SolarGrid: cenový limit"
+      },
       "forecasted_until_full": {
         "name": "Forecasted: do plna"
       },
@@ -391,6 +409,9 @@
       },
       "target_low_tariff_only": {
         "name": "Cíl: jen nízký tarif"
+      },
+      "target_price_limit": {
+        "name": "Cíl: cenový limit"
       }
     },
     "button": {
@@ -499,6 +520,10 @@
         "low_tariff_only": {
           "name": "Jen nízký tarif",
           "description": "Targeted: nabíjet jen v nízkém tarifu."
+        },
+        "max_price_per_kwh": {
+          "name": "Max. cena",
+          "description": "Targeted: nabíjet jen při ceně za import nejvýše této, včetně distribuce, za kWh v měně instalace. Gleanvolt 1.5 a novější."
         }
       }
     },
@@ -547,6 +572,10 @@
         "low_tariff_only": {
           "name": "Jen nízký tarif",
           "description": "Targeted: nabíjet jen v nízkém tarifu."
+        },
+        "max_price_per_kwh": {
+          "name": "Max. cena",
+          "description": "Targeted: nabíjet jen při ceně za import nejvýše této, včetně distribuce, za kWh v měně instalace. Gleanvolt 1.5 a novější."
         }
       }
     }

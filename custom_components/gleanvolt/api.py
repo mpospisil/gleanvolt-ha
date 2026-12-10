@@ -23,6 +23,10 @@ ROUTES: dict[str, tuple[str, str, str | None]] = {
     "tariff": ("GET", "/tariff", "TariffResponse"),
     "low_tariff_only": ("GET", "/charging/low-tariff-only", "LowTariffOnlyResponse"),
     "set_low_tariff_only": ("PUT", "/charging/low-tariff-only", "LowTariffOnlyResponse"),
+    # Gleanvolt 1.5 and later, in place of low tariff only: decided by ``priceLimit`` on /status.
+    "price_limit": ("GET", "/charging/price-limit", "ChargePriceLimitsResponse"),
+    "set_price_limit": ("PUT", "/charging/price-limit", "ChargePriceLimitsResponse"),
+    "grid_prices": ("GET", "/grid-prices/timeline", "GridPriceTimelineResponse"),
     "until_full": ("GET", "/charging/until-full", "UntilFullResponse"),
     # Without ?weather=true: the cached forecast, no call to a weather provider.
     "forecast": ("GET", "/forecast", "ForecastResponse"),
@@ -38,6 +42,7 @@ ROUTES: dict[str, tuple[str, str, str | None]] = {
 # Request schema of each route that takes a body, for the contract test.
 REQUEST_SCHEMAS: dict[str, str] = {
     "set_low_tariff_only": "LowTariffOnlyRequest",
+    "set_price_limit": "ChargePriceLimitsRequest",
     "set_until_full": "UntilFullRequest",
     "start": "StartChargingRequest",
     "battery_hold": "BatteryHoldRequest",
@@ -186,6 +191,25 @@ class GleanvoltClient:
         if solar_grid is not None:
             body["solarGrid"] = solar_grid
         return await self._request("set_low_tariff_only", body)
+
+    async def price_limit(self) -> dict[str, Any]:
+        return await self._request("price_limit")
+
+    async def set_price_limit(
+        self, field: str, enabled: bool, max_price_per_kwh: float | None
+    ) -> dict[str, Any]:
+        """One mode's limit, ``fastNoBattery`` or ``solarGrid``; the other is left as it is.
+
+        Both halves are sent: a limit sent without its price is the low tariff's price, or refused.
+        """
+        limit: dict[str, Any] = {"enabled": enabled}
+        if max_price_per_kwh is not None:
+            limit["maxPricePerKwh"] = max_price_per_kwh
+        return await self._request("set_price_limit", {field: limit})
+
+    async def grid_prices(self) -> dict[str, Any]:
+        """Today's and tomorrow's import and export prices, as the owner's tariff makes them."""
+        return await self._request("grid_prices")
 
     async def until_full(self) -> dict[str, Any]:
         return await self._request("until_full")

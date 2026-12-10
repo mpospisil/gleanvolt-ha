@@ -32,6 +32,8 @@ class Drafts:
     rest_soc: float | None = None
     sun_only: bool = False
     low_tariff_only: bool = False
+    price_limit: bool = False
+    price_limit_max: float | None = None
 
 
 def _timestamp(value: datetime) -> str:
@@ -70,10 +72,13 @@ def target_body(
     rest_soc: float | None,
     sun_only: bool,
     low_tariff_only: bool,
+    price_limit: bool = False,
+    max_price_per_kwh: float | None = None,
 ) -> dict[str, Any]:
     """``target`` for ``targeted``, and the preview's body.
 
-    What is missing is left out rather than guessed at, so the controller says what it needs.
+    What is missing is left out rather than guessed at, so the controller says what it needs: a price
+    limit with no price is the low tariff's price on Gleanvolt 1.5, or refused when there is none.
     """
     body: dict[str, Any] = {}
     if basis == "soc" or (basis is None and energy_kwh is None):
@@ -91,6 +96,11 @@ def target_body(
         editable["maxGridEnergyWh"] = 0
     if low_tariff_only:
         editable["lowTariffOnly"] = True
+    if price_limit:
+        limit: dict[str, Any] = {"enabled": True}
+        if max_price_per_kwh is not None:
+            limit["maxPricePerKwh"] = max_price_per_kwh
+        editable["priceLimit"] = limit
     if editable:
         body["editable"] = editable
     return body
@@ -134,6 +144,8 @@ def start_from_drafts(mode: str, drafts: Drafts, now: datetime) -> dict[str, Any
                 drafts.rest_soc,
                 drafts.sun_only,
                 drafts.low_tariff_only,
+                drafts.price_limit,
+                drafts.price_limit_max,
             ),
         )
     return start_body(mode)

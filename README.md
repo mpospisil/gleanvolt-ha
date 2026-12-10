@@ -66,19 +66,30 @@ UI. Each entity's meaning is described in Gleanvolt's
   **Suspended since**) and resumes by itself when the charger is back, and starting a mode is refused
   with Gleanvolt's reason. `needs_owner` is the one worth a notification.
 - **The car** (*Car SOC*, *Car range*, *Car reading age*, *Car reading stale*) and **the tariff**
-  (*Low tariff*, *Tariff change*, *Grid price*).
+  (*Low tariff*, *Tariff change*, *Grid price*). From Gleanvolt 1.5, **Grid price** is what a kWh
+  bought costs now with distribution included, as the tariff's pricing makes it (a spot price from the
+  grid price plugin plus distribution, or the tariff's own price), and **Export price** is what a kWh
+  sold earns now.
 - **The running plan.** The *Forecasted* day plan, the *Targeted* plan and *Fast* progress. Each is
   `unknown` while its mode isn't running.
 - **Controls that act at once.** **Charge mode** (select), **Start** and **Stop charging** (buttons), **Battery
   discharge hold**, **Fast low tariff only**, **SolarGrid low tariff only** and **Forecasted until
   full** (switches).
+- **Price limits** (Gleanvolt 1.5 and later, in place of the low-tariff-only switches). **Fast price
+  limit** and **SolarGrid price limit** (switches) with **Fast max price** and **SolarGrid max price**
+  (numbers, −100 to 100 in the site currency per kWh). With its switch on, the mode charges only while
+  the import price, distribution included, is at most its max price, and waits otherwise, an unknown
+  price included. For low tariff only, set the max price to the low tariff's price. They act at once
+  and are the same limits as the web UI's. After Gleanvolt is upgraded to 1.5 and the integration reloaded, the old
+  low-tariff-only switches are no longer provided: remove them from the device page.
 - **Settings that act at once** (Gleanvolt 1.3 and later). **Minimum battery SOC** (0–100 %, step 5),
   **SOC resume margin** (0–50 %) and **Min solar surplus** (0–20000 W, step 100), the same numbers as
   the web UI's *Forecasted*, *Targeted* and *SolarGrid* tabs. A change applies from the next poll,
   including to a running mode, and a change made in the web UI shows here at the next refresh.
 - **Parameters for the next start.** *Mode to start*, *Fast basis*, *Fast energy*, *Fast target SOC*, *Fast departure*,
   *Target basis*, *Target energy*, *Target SOC*, *Departure*, *Charge priority*, *Target rest SOC*,
-  *Target sun only* and *Target low tariff only*.
+  *Target sun only* and *Target low tariff only*; from Gleanvolt 1.5 *Target price limit* and *Target
+  max price* in place of *Target low tariff only*.
 
 ### Starting a mode, like the web UI's tabs
 
@@ -100,7 +111,9 @@ starts.
 start*, and only that mode's controls and figures appear, with its **Start** button, the way a tab
 does. With Gleanvolt 1.3, *Forecasted* also shows *Minimum battery SOC* and *SOC resume margin*,
 *Targeted* shows *Minimum battery SOC*, and *SolarGrid* shows *Min solar surplus*, as in the web UI.
-With 1.3.1 the charging section also shows *Charger*, and *Suspended since* while a mode is suspended. Nothing has to be set up: the integration adds the panel when it loads, with a card per
+With 1.3.1 the charging section also shows *Charger*, and *Suspended since* while a mode is suspended.
+With 1.5 *Fast*, *SolarGrid* and *Targeted* show the price limit and its max price in place of low tariff
+only, and the PV section shows *Export price*. Nothing has to be set up: the integration adds the panel when it loads, with a card per
 installation. The same view is in the card picker as **Gleanvolt** (*Edit dashboard → Add card →
 Gleanvolt*), with no configuration, for anyone who wants it on their own dashboard. With more than one
 installation, the card takes `device_id`. The card finds its entities by the integration's own keys, so
@@ -141,7 +154,7 @@ response_variable: quote
 
 | Action | Fields |
 |---|---|
-| `gleanvolt.start_charging` | `mode` (`solar`, `forecasted`, `solar_grid`, `fast_no_battery`, `targeted`). For a fast charge: `basis` (`full`, `energy`, `soc`), `energy_kwh`, `target_soc`, `depart_by`. For a targeted charge: `energy_kwh` or `target_soc`, `depart_by`, `priority` (`cheapest`, `just_in_time`), `rest_soc`, `sun_only`, `low_tariff_only`. Fails with Gleanvolt's reason when it refuses. |
+| `gleanvolt.start_charging` | `mode` (`solar`, `forecasted`, `solar_grid`, `fast_no_battery`, `targeted`). For a fast charge: `basis` (`full`, `energy`, `soc`), `energy_kwh`, `target_soc`, `depart_by`. For a targeted charge: `energy_kwh` or `target_soc`, `depart_by`, `priority` (`cheapest`, `just_in_time`), `rest_soc`, `sun_only`, `low_tariff_only`, and from Gleanvolt 1.5 `max_price_per_kwh` (−100 to 100: charge only while the import price is at most this). Fails with Gleanvolt's reason when it refuses. |
 | `gleanvolt.stop_charging` | None. |
 | `gleanvolt.preview_targeted` | The targeted fields. Returns the plan as response data: the same answer as `POST /api/v1/plans/targeted/preview`. |
 
@@ -149,8 +162,8 @@ Each action also takes `config_entry_id`. You only need it with more than one Gl
 
 ## Not in this release
 
-- **Push updates.** It polls: `/status` every 10 s; the car, the tariff and the two options every
-  minute; `/health` every 5 minutes. It never asks for weather.
+- **Push updates.** It polls: `/status` every 10 s; the car, the tariff, the two options (from 1.5
+  the price limits and the grid prices) every minute; `/health` every 5 minutes. It never asks for weather.
 - **The rest of Settings: the tariff table, Solcast and the setup wizard.** These stay in the web UI.
 - **Stopping the service.** The API doesn't do it, by design.
 
@@ -162,9 +175,11 @@ docker run --rm -v "$PWD":/w -w /w python:3.13 sh -c \
 ```
 
 `contract/openapi.json` is the document a Gleanvolt installation serves at `/api/v1/openapi.json`,
-currently from 1.4. Every route and field the integration uses is also in 1.2.0, except the runtime
+currently from main after gleanvolt #538 (the 1.5 line). Every route and field the integration uses is also in 1.2.0, except the runtime
 settings, which are in 1.3.0 and are created only from that version, and the charger's availability
-(`chargerState` and the rest), which is in 1.3.1 and is created only when `/status` carries it. `tests/test_contract.py` checks that every route, every field the entities read
+(`chargerState` and the rest), which is in 1.3.1 and is created only when `/status` carries it, and the price limits and grid
+prices (`/charging/price-limit`, `/grid-prices/timeline`), which are in 1.5 and are used only when
+`/status` carries `priceLimit`. `tests/test_contract.py` checks that every route, every field the entities read
 and every field the integration sends exists in it. Refresh the contract when you raise the minimum
 version.
 

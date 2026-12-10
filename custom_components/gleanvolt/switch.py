@@ -1,4 +1,6 @@
-"""Switches: four that act on the controller now, two held for the next targeted start."""
+"""Switches: four that act on the controller now, two held for the next targeted start.
+
+On Gleanvolt 1.5 and later the price limits take the place of the three low-tariff-only switches."""
 
 from __future__ import annotations
 
@@ -21,14 +23,25 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     runtime = entry.runtime_data
+    if runtime.has_price_limit:
+        limits: list[SwitchEntity] = [
+            PriceLimitSwitch(runtime, "fast_price_limit", "fastNoBattery"),
+            PriceLimitSwitch(runtime, "solar_grid_price_limit", "solarGrid"),
+        ]
+        target = HeldSwitch(runtime, "target_price_limit", "price_limit")
+    else:
+        limits = [
+            LowTariffOnlySwitch(runtime, "fast_low_tariff_only", "fastNoBattery"),
+            LowTariffOnlySwitch(runtime, "solar_grid_low_tariff_only", "solarGrid"),
+        ]
+        target = HeldSwitch(runtime, "target_low_tariff_only", "low_tariff_only")
     async_add_entities(
         [
             BatteryHoldSwitch(runtime),
-            LowTariffOnlySwitch(runtime, "fast_low_tariff_only", "fastNoBattery"),
-            LowTariffOnlySwitch(runtime, "solar_grid_low_tariff_only", "solarGrid"),
+            *limits,
             UntilFullSwitch(runtime),
             HeldSwitch(runtime, "target_sun_only", "sun_only"),
-            HeldSwitch(runtime, "target_low_tariff_only", "low_tariff_only"),
+            target,
         ]
     )
 
@@ -82,6 +95,27 @@ class LowTariffOnlySwitch(GleanvoltCoordinatorEntity, SwitchEntity):
     @raise_for_controller
     async def async_turn_off(self, **kwargs: Any) -> None:
         await self._set(False)
+
+
+class PriceLimitSwitch(GleanvoltCoordinatorEntity, SwitchEntity):
+    """``PUT /charging/price-limit``, one mode's limit: on, it charges only at or under its max price."""
+
+    def __init__(self, runtime: GleanvoltRuntime, key: str, field: str) -> None:
+        super().__init__(runtime, key, runtime.slow)
+        self._field = field
+
+    @property
+    def is_on(self) -> bool | None:
+        data = self.coordinator.data
+        return resolve(data.price_limit, f"{self._field}.enabled") if data else None
+
+    @raise_for_controller
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        await self.runtime.set_price_limit(self._field, enabled=True)
+
+    @raise_for_controller
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        await self.runtime.set_price_limit(self._field, enabled=False)
 
 
 class UntilFullSwitch(GleanvoltCoordinatorEntity, SwitchEntity):
