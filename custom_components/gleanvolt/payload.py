@@ -33,7 +33,6 @@ class Drafts:
     sun_only: bool = False
     low_tariff_only: bool = False
     price_limit: bool = False
-    price_limit_max: float | None = None
 
 
 def _timestamp(value: datetime) -> str:
@@ -78,7 +77,8 @@ def target_body(
     """``target`` for ``targeted``, and the preview's body.
 
     What is missing is left out rather than guessed at, so the controller says what it needs: a price
-    limit with no price is the low tariff's price on Gleanvolt 1.5, or refused when there is none.
+    limit with no price is the shared price limit (gleanvolt #558), or the low tariff's price while none
+    is set. A price sent here becomes the price limit for every mode when the charge starts.
     """
     body: dict[str, Any] = {}
     if basis == "soc" or (basis is None and energy_kwh is None):
@@ -104,6 +104,16 @@ def target_body(
     if editable:
         body["editable"] = editable
     return body
+
+
+def price_limit_value_body(value: float) -> dict[str, Any]:
+    """The price limit: one value for every mode since gleanvolt #558."""
+    return {"maxPricePerKwh": value}
+
+
+def price_limit_switch_body(field: str, enabled: bool) -> dict[str, Any]:
+    """One mode's price limit on or off (``fastNoBattery`` or ``solarGrid``); the value is the shared one."""
+    return {field: {"enabled": enabled}}
 
 
 def start_body(
@@ -145,7 +155,6 @@ def start_from_drafts(mode: str, drafts: Drafts, now: datetime) -> dict[str, Any
                 drafts.sun_only,
                 drafts.low_tariff_only,
                 drafts.price_limit,
-                drafts.price_limit_max,
             ),
         )
     return start_body(mode)

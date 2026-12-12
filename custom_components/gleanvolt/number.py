@@ -1,13 +1,13 @@
 """Numbers: amounts held for the next fast or targeted start, restored across a restart, and, on
 Gleanvolt 1.3 and later, the three runtime settings that act on the controller at once; on 1.5 and
-later the price limits' max prices too."""
+later the price limit, one value for every mode (gleanvolt #558)."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any
 
 from homeassistant.components.number import (
+    DOMAIN as NUMBER_DOMAIN,
     NumberDeviceClass,
     NumberEntity,
     NumberEntityDescription,
@@ -16,9 +16,11 @@ from homeassistant.components.number import (
 )
 from homeassistant.const import PERCENTAGE, UnitOfEnergy, UnitOfPower
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .api import number
+from .const import DOMAIN
 from .data import GleanvoltConfigEntry, GleanvoltRuntime
 from .entity import GleanvoltCoordinatorEntity, GleanvoltEntity, raise_for_controller, resolve
 
@@ -102,29 +104,20 @@ SETTINGS: tuple[SettingNumberDescription, ...] = (
 )
 
 
-def _price(key: str, **kwargs: Any) -> dict[str, Any]:
-    """A max price per kWh, in the site currency: the API's range, -100 to 100."""
-    return {
-        "key": key,
-        "native_min_value": -100,
-        "native_max_value": 100,
-        "native_step": 0.01,
-        "mode": NumberMode.BOX,
-        **kwargs,
-    }
-
-
-@dataclass(frozen=True, kw_only=True)
-class PriceLimitNumberDescription(NumberEntityDescription):
-    field: str
-
-
-PRICE_LIMITS: tuple[PriceLimitNumberDescription, ...] = (
-    PriceLimitNumberDescription(**_price("fast_price_limit_max", field="fastNoBattery")),
-    PriceLimitNumberDescription(**_price("solar_grid_price_limit_max", field="solarGrid")),
+# The price limit: one value for every mode since gleanvolt #558, in the site currency, the API's range, with a
+# step fine enough for a low tariff price such as 3.574.
+PRICE_LIMIT = NumberEntityDescription(
+    key="price_limit_max",
+    native_min_value=-100,
+    native_max_value=100,
+    native_step=0.001,
+    mode=NumberMode.BOX,
 )
-TARGET_PRICE_LIMIT = HeldNumberDescription(
-    **_price("target_price_limit_max", draft="price_limit_max")
+# The per-mode max prices before gleanvolt #558: removed from the registry when the integration loads.
+REMOVED_PRICE_LIMITS = (
+    "fast_price_limit_max",
+    "solar_grid_price_limit_max",
+    "target_price_limit_max",
 )
 
 
@@ -138,8 +131,13 @@ async def async_setup_entry(
     if runtime.has_settings:
         entities.extend(SettingNumber(runtime, description) for description in SETTINGS)
     if runtime.has_price_limit:
-        entities.extend(PriceLimitNumber(runtime, description) for description in PRICE_LIMITS)
-        entities.append(HeldPriceNumber(runtime, TARGET_PRICE_LIMIT))
+        entities.append(PriceLimitNumber(runtime, PRICE_LIMIT))
+    registry = er.async_get(hass)
+    for key in REMOVED_PRICE_LIMITS:
+        if entity_id := registry.async_get_entity_id(
+            NUMBER_DOMAIN, DOMAIN, f"{runtime.system_id}_{key}"
+        ):
+            registry.async_remove(entity_id)
     async_add_entities(entities)
 
 
@@ -195,28 +193,19 @@ class SettingNumber(GleanvoltCoordinatorEntity, NumberEntity):
         self.runtime.apply_settings(result)
 
 
-class HeldPriceNumber(HeldNumber):
-    """The targeted start's max price, held like the other amounts, in the site currency."""
-
-    @property
-    def native_unit_of_measurement(self) -> str | None:
-        return _currency_per_kwh(self.runtime)
-
-
 class PriceLimitNumber(GleanvoltCoordinatorEntity, NumberEntity):
-    """One mode's max price: read from and written to ``/charging/price-limit``, the switch kept as it is."""
+    """The price limit, one value for every mode: read from and written to ``/charging/price-limit``."""
 
-    entity_description: PriceLimitNumberDescription
+    entity_description: NumberEntityDescription
 
-    def __init__(self, runtime: GleanvoltRuntime, description: PriceLimitNumberDescription) -> None:
+    def __init__(self, runtime: GleanvoltRuntime, description: NumberEntityDescription) -> None:
         super().__init__(runtime, description.key, runtime.slow)
         self.entity_description = description
 
     @property
     def native_value(self) -> float | None:
         data = self.coordinator.data
-        field = self.entity_description.field
-        return number(resolve(data.price_limit, f"{field}.maxPricePerKwh")) if data else None
+        return number(resolve(data.price_limit, "maxPricePerKwh")) if data else None
 
     @property
     def native_unit_of_measurement(self) -> str | None:
@@ -224,4 +213,4 @@ class PriceLimitNumber(GleanvoltCoordinatorEntity, NumberEntity):
 
     @raise_for_controller
     async def async_set_native_value(self, value: float) -> None:
-        await self.runtime.set_price_limit(self.entity_description.field, max_price_per_kwh=value)
+        await self.runtime.set_price_limit_value(value)

@@ -786,8 +786,8 @@
         "tags": [
           "Gleanvolt"
         ],
-        "summary": "The price limits of fastNoBattery and solarGrid",
-        "description": "Each mode that buys from the grid can charge only while the import final price is at or under a limit. lowTariffPricePerKwh is the tariff's low price: the limit that means 'low tariff only'.",
+        "summary": "The price limit: one value, and whether fastNoBattery and solarGrid have it on",
+        "description": "Each mode that buys from the grid can charge only while the import final price is at or under the price limit, one value for every mode (maxPricePerKwh, null while none is set). The per-mode maxPricePerKwh repeats it (deprecated). lowTariffPricePerKwh is the tariff's low price: the value that means 'low tariff only'.",
         "operationId": "getChargePriceLimits",
         "responses": {
           "200": {
@@ -806,8 +806,8 @@
         "tags": [
           "Gleanvolt"
         ],
-        "summary": "Set the price limit of fastNoBattery or solarGrid",
-        "description": "With a limit on, fastNoBattery and solarGrid charge only while the import final price is at or under it, sun or not, and wait otherwise; an unknown price waits too. A wait is never read as a full car. Turning it on needs a limit (-100 to 100) and a tariff (400 otherwise). Applies from the next poll, to a running mode too, and is kept across restarts.",
+        "summary": "Set the price limit: one value, and on or off for fastNoBattery and solarGrid",
+        "description": "The price limit is one value for every mode (maxPricePerKwh, -100 to 100); each mode turns it on or off. With it on, fastNoBattery and solarGrid charge only while the import final price is at or under it, sun or not, and wait otherwise; an unknown price waits too. A wait is never read as a full car. Turning a mode on needs a value and a tariff (400 otherwise); clearMaxPricePerKwh clears the value, refused while a mode has it on. A per-mode maxPricePerKwh is deprecated: it sets the one value, and different values in one request are a 400. The whole request is checked before anything is written. Applies from the next poll, to a running mode and a running targeted charge too, and is kept across restarts.",
         "operationId": "setChargePriceLimits",
         "requestBody": {
           "content": {
@@ -1059,7 +1059,7 @@
           "Gleanvolt"
         ],
         "summary": "Set up grid export control",
-        "description": "The same settings as the Grid export tab: enable or disable export control, switch its dry run, and set the minimum export price and the maximum export power; a field left out is left as it is, and a body with none is 400. Enabled, Gleanvolt switches export by the export price: the inverter's export limit is set to 0 while the price is below the minimum or there is no price for now, and to the maximum export power at or above it. Enabling needs an export price, a grid price plugin or fixed export prices on the tariff (400 without one). Disabling stops that; if Gleanvolt has export off then, the maximum export power is written back at the next poll (in dry run it is not written, and the status reports reason mayStillBeOff until dry run is off). maximumExportPowerKw is the inverter's export limit and can be changed only while export control is disabled (409 while it is enabled): it is written to the inverter at the next poll, like setting it in the SolaX app. Only dry run stops the write; the value is then kept and written once dry run is off. A limit changed in the SolaX app is taken over as the new maximum. It is 0.1 kW up to the inverter's capacity (Pv:InverterCapacityKw) when set, else 655.35 kW: outside that it is 400. priceBasis says which export price the minimum is compared with: final (the default) or spot; spot is 400 while the tariff prices export itself (fixed). The fields are applied in this order: enabled = false, dryRun, the minimum, priceBasis, the maximum, enabled = true; so one request can disable and set the maximum, or set the maximum and enable. A refused field stops the request, and the fields applied before it are kept. The configuration's GridExport:Enabled and GridExport:DryRun only seed the two switches; once set here or on the Grid export tab, the setting is kept. The change is applied at the next poll, within one poll interval. If Gleanvolt is stopped or uninstalled while it has export off, the inverter's export limit stays at 0: disable export control first and wait for the next poll.",
+        "description": "The same settings as the Grid export page: enable or disable export control, switch its dry run, and set the minimum export price and the maximum export power; a field left out is left as it is, and a body with none is 400. Enabled, Gleanvolt switches export by the export price: the inverter's export limit is set to 0 while the price is below the minimum or there is no price for now, and to the maximum export power at or above it. Enabling needs an export price, a grid price plugin or fixed export prices on the tariff (400 without one). Disabling stops that; if Gleanvolt has export off then, the maximum export power is written back at the next poll (in dry run it is not written, and the status reports reason mayStillBeOff until dry run is off). maximumExportPowerKw is the inverter's export limit and can be changed only while export control is disabled (409 while it is enabled): it is written to the inverter at the next poll, like setting it in the SolaX app. Only dry run stops the write; the value is then kept and written once dry run is off. A limit changed in the SolaX app is taken over as the new maximum. It is 0.1 kW up to the inverter's capacity (Pv:InverterCapacityKw) when set, else 655.35 kW: outside that it is 400. priceBasis says which export price the minimum is compared with: final (the default) or spot; spot is 400 while the tariff prices export itself (fixed). The fields are applied in this order: enabled = false, dryRun, the minimum, priceBasis, the maximum, enabled = true; so one request can disable and set the maximum, or set the maximum and enable. A refused field stops the request, and the fields applied before it are kept. The configuration's GridExport:Enabled and GridExport:DryRun only seed the two switches; once set here or on the Grid export page, the setting is kept. The change is applied at the next poll, within one poll interval. If Gleanvolt is stopped or uninstalled while it has export off, the inverter's export limit stays at 0: disable export control first and wait for the next poll.",
         "operationId": "setGridExportSettings",
         "requestBody": {
           "content": {
@@ -1181,7 +1181,7 @@
           "Gleanvolt"
         ],
         "summary": "Store the tariff settings, applied at once",
-        "description": "Selects a strategy and sets the shared prices, and replaces the settings of each strategy whose key is given; the others are kept. 'importPricing' and 'exportPricing' (fixed or spot) say how each direction is priced; left out, the stored ones are kept, and with 'exportPricing' left out the export prices are kept too. Checked by the same rules as Settings: a 400 lists every problem under 'problems', each with its field and row, and nothing is written. Warnings (a low price above the high one, no low-tariff periods) do not stop the save and come back with it. Writes no hardware; the next poll reads the new tariff.",
+        "description": "Selects a strategy and sets the shared prices, and replaces the settings of each strategy whose key is given; the others are kept. 'importPricing' and 'exportPricing' (fixed or spot) say how each direction is priced; left out, the stored ones are kept, with 'importPricing' left out the distribution prices are kept too, and with 'exportPricing' left out the export prices. Checked by the same rules as Settings: a 400 lists every problem under 'problems', each with its field and row, and nothing is written. Warnings (a low price above the high one, no low-tariff periods) do not stop the save and come back with it. Writes no hardware; the next poll reads the new tariff.",
         "operationId": "putTariffSettings",
         "requestBody": {
           "content": {
@@ -1406,13 +1406,28 @@
       "ChargePriceLimitsRequest": {
         "type": "object",
         "properties": {
+          "maxPricePerKwh": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "The value, in the site currency per kWh, −100 to 100.",
+            "format": "double"
+          },
+          "clearMaxPricePerKwh": {
+            "type": "boolean",
+            "description": "True clears the value; refused while a mode has its limit on.",
+            "default": false
+          },
           "fastNoBattery": {
             "oneOf": [
               {
                 "type": "null"
               },
               {
-                "description": "`fastNoBattery`'s limit.",
+                "description": "`fastNoBattery`'s on/off. Its `maxPricePerKwh` is deprecated: it sets the one value, and must then equal\nevery other value in the request.",
                 "$ref": "#/components/schemas/ChargePriceLimitBody"
               }
             ]
@@ -1423,16 +1438,17 @@
                 "type": "null"
               },
               {
-                "description": "`solarGrid`'s limit.",
+                "description": "`solarGrid`'s on/off, the same way.",
                 "$ref": "#/components/schemas/ChargePriceLimitBody"
               }
             ]
           }
         },
-        "description": "Change the price limit of one or both of the modes that buy from the grid. A field left out, or null, is left as\nit is. With it on, `fastNoBattery` and `solarGrid` charge only while the import final price (the tariff's,\nor the grid price plugin's plus distribution) is at or under the limit, and wait otherwise, unknown prices\nincluded."
+        "description": "Change the price limit: <b>one value for every mode</b>, and whether each of `fastNoBattery` and\n`solarGrid` has it on. A field left out, or null, is left as it is. With it on, a mode charges only while the\nimport final price (the tariff's, or the grid price plugin's plus distribution) is at or under the value, and waits\notherwise, unknown prices included. A Targeted charge's on/off rides on its request and compares with the same value."
       },
       "ChargePriceLimitsResponse": {
         "required": [
+          "maxPricePerKwh",
           "fastNoBattery",
           "solarGrid",
           "lowTariffPricePerKwh",
@@ -1440,12 +1456,22 @@
         ],
         "type": "object",
         "properties": {
+          "maxPricePerKwh": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "The one value every mode compares with; null while none is set.",
+            "format": "double"
+          },
           "fastNoBattery": {
-            "description": "`fastNoBattery`'s limit.",
+            "description": "`fastNoBattery`'s on/off; its `maxPricePerKwh` is the one value (deprecated).",
             "$ref": "#/components/schemas/ChargePriceLimitBody"
           },
           "solarGrid": {
-            "description": "`solarGrid`'s limit.",
+            "description": "`solarGrid`'s, the same way.",
             "$ref": "#/components/schemas/ChargePriceLimitBody"
           },
           "lowTariffPricePerKwh": {
@@ -1463,7 +1489,7 @@
             "description": "The site currency the prices are in."
           }
         },
-        "description": "The price limits as the controller is using them. Applied from the next poll, and kept across restarts."
+        "description": "The price limit as the controller is using it. Applied from the next poll, and kept across restarts."
       },
       "ChargerAvailabilityState": {
         "enum": [
@@ -3014,7 +3040,7 @@
         "properties": {
           "enabled": {
             "type": "boolean",
-            "description": "Whether export control is enabled (on the Grid export tab or through `PUT /grid-export/settings`): Gleanvolt then switches export by the export price."
+            "description": "Whether export control is enabled (on the Grid export page or through `PUT /grid-export/settings`): Gleanvolt then switches export by the export price."
           },
           "supported": {
             "type": "boolean",
@@ -3089,7 +3115,7 @@
               "number",
               "string"
             ],
-            "description": "The maximum export power, in kW: the inverter's export limit as saved here or on the Grid export tab, or as read from the inverter (a limit changed in the SolaX app is taken over). While export control is enabled Gleanvolt switches export between 0 and this value. Null until it is saved or read from the inverter.",
+            "description": "The maximum export power, in kW: the inverter's export limit as saved here or on the Grid export page, or as read from the inverter (a limit changed in the SolaX app is taken over). While export control is enabled Gleanvolt switches export between 0 and this value. Null until it is saved or read from the inverter.",
             "format": "double"
           },
           "inverterLimitKw": {
@@ -3158,7 +3184,7 @@
             ]
           }
         },
-        "description": "Changes to grid export control, the same as on the Grid export tab: its two switches, the minimum price and the\nmaximum export power. A field left out is left as it is. Each takes effect at the next poll; the configuration's\n`GridExport:Enabled`/`DryRun` only seed the switches."
+        "description": "Changes to grid export control, the same as on the Grid export page: its two switches, the minimum price and the\nmaximum export power. A field left out is left as it is. Each takes effect at the next poll; the configuration's\n`GridExport:Enabled`/`DryRun` only seed the switches."
       },
       "GridPriceSeriesResponse": {
         "required": [
@@ -3285,7 +3311,8 @@
           "fixed",
           "spot"
         ],
-        "description": "How one direction of grid energy is priced (the grid-price design, 2026-12-10).\n\n- `fixed`: The tariff's own prices are the whole price: import's low/high price, export's low/high export price.\n\n- `spot`: The grid price plugin's price. For import, the tariff's low/high price is then distribution and is added to it; for export the plugin's price is the whole price."
+        "description": "How one direction of grid energy is priced (the grid-price design, 2026-12-10).\n\n- `fixed`: The tariff's own prices are the whole price: import's low/high price, export's low/high export price.\n\n- `spot`: The grid price plugin's price. For import, the tariff's low/high price is then distribution and is added to it; for export the plugin's price is the whole price.",
+        "default": "fixed"
       },
       "GridSlotPriceResponse": {
         "required": [
@@ -5467,7 +5494,7 @@
               "number",
               "string"
             ],
-            "description": "What a grid kWh costs now, or null without prices.",
+            "description": "What a grid kWh costs now, as the grid prices resolve it: under spot import the plugin's price plus distribution,\notherwise the tariff's price. Null when not known.",
             "format": "double"
           },
           "until": {
@@ -5615,7 +5642,7 @@
               "number",
               "string"
             ],
-            "description": "The shared low-tariff price, or null when not entered.",
+            "description": "The low-tariff import price in use, or null when not entered: the fixed price, or under spot import the distribution.",
             "format": "double"
           },
           "highPricePerKwh": {
@@ -5625,7 +5652,7 @@
               "number",
               "string"
             ],
-            "description": "The shared high-tariff price, or null when not entered.",
+            "description": "The high-tariff import price in use, or null when not entered: the fixed price, or under spot import the distribution.",
             "format": "double"
           },
           "origin": {
@@ -5642,9 +5669,13 @@
             ],
             "description": "When the external provider's windows arrived, or null.",
             "format": "date-time"
+          },
+          "importPricing": {
+            "description": "How import is priced. Under `spot` the tariff's prices (the windows', `lowPricePerKwh` and\n`highPricePerKwh`) are the distribution only, and the grid price plugin's price is added to them;\n`now.pricePerKwh` is always the whole price. GET /grid-prices/timeline has it for every stretch.",
+            "$ref": "#/components/schemas/GridPricing"
           }
         },
-        "description": "What grid energy costs when (issue #265): the selected tariff strategy's timeline, the rate now and\nwhen it changes. Prices are per kWh in string TariffResponse.Currency, the one figure here that is not a\nbase unit: it is money, and the installation's currency is configuration, not a conversion.\n\nNo timeline is no restriction, never \"always low\": IReadOnlyList&lt;TariffWindowResponse&gt; TariffResponse.Windows is empty and\nTariffNowResponse? TariffResponse.Now null when the provider is None, and when the selected one cannot answer,\nwhich string? TariffResponse.Unavailable then says."
+        "description": "What grid energy costs when (issue #265): the selected tariff strategy's timeline, the rate now and\nwhen it changes. Prices are per kWh in `currency`, the one figure here that is not a\nbase unit: it is money, and the installation's currency is configuration, not a conversion.\n\nNo timeline is no restriction, never \"always low\": windows is empty and\nnow null when the provider is None, and when the selected one cannot answer,\nwhich unavailable then says."
       },
       "TariffSettingsRequest": {
         "required": [
@@ -5666,7 +5697,7 @@
               "number",
               "string"
             ],
-            "description": "The low-tariff price per kWh, or null for none.",
+            "description": "The low-tariff price per kWh on fixed import, or null for none.",
             "format": "double"
           },
           "highPricePerKwh": {
@@ -5676,7 +5707,7 @@
               "number",
               "string"
             ],
-            "description": "The high-tariff price per kWh, or null for none.",
+            "description": "The high-tariff price per kWh on fixed import, or null for none.",
             "format": "double"
           },
           "settings": {
@@ -5692,7 +5723,7 @@
                 "type": "null"
               },
               {
-                "description": "How import is priced: `fixed` (the low and high prices are the whole price) or `spot` (the grid-price\nprovider's price, with the low and high prices added as distribution). Left out, the stored one is kept.",
+                "description": "How import is priced: `fixed` (the low and high prices are the whole price) or `spot` (the grid-price\nprovider's price, with the distribution below added). Left out, the stored import pricing and distribution are\nboth kept; given, the distribution is taken as sent, a null clearing one.",
                 "$ref": "#/components/schemas/GridPricing"
               }
             ]
@@ -5726,6 +5757,26 @@
               "string"
             ],
             "description": "What a kWh exported in high tariff earns, for fixed export.",
+            "format": "double"
+          },
+          "distributionLowPerKwh": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "The low-tariff distribution per kWh, for spot import.",
+            "format": "double"
+          },
+          "distributionHighPerKwh": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "The high-tariff distribution per kWh, for spot import.",
             "format": "double"
           }
         },
@@ -5807,6 +5858,26 @@
             ],
             "description": "The high-tariff export price per kWh, or null.",
             "format": "double"
+          },
+          "distributionLowPerKwh": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "The low-tariff distribution per kWh, for spot import, or null.",
+            "format": "double"
+          },
+          "distributionHighPerKwh": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "The high-tariff distribution per kWh, for spot import, or null.",
+            "format": "double"
           }
         },
         "description": "The tariff settings as stored."
@@ -5841,7 +5912,7 @@
               "number",
               "string"
             ],
-            "description": "The price throughout it: the window's own, or its rate's shared one; null without either.",
+            "description": "The tariff's price throughout it: the window's own, or its rate's shared one; null without either. Under spot import\nit is the distribution only (see the tariff's `importPricing`).",
             "format": "double"
           },
           "exportPricePerKwh": {

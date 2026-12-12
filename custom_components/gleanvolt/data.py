@@ -7,9 +7,9 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.config_entries import ConfigEntry
 
-from .api import number, parse_version
+from .api import parse_version
 from .const import SETTINGS_VERSION
-from .payload import Drafts
+from .payload import Drafts, price_limit_switch_body, price_limit_value_body
 
 if TYPE_CHECKING:
     from .api import GleanvoltClient
@@ -50,19 +50,17 @@ class GleanvoltRuntime:
         """
         return "chargerState" in (self.status.data or {})
 
-    async def set_price_limit(
-        self, field: str, *, enabled: bool | None = None, max_price_per_kwh: float | None = None
-    ) -> None:
-        """One mode's price limit (``fastNoBattery`` or ``solarGrid``), the half not given kept as it is."""
-        current = (self.slow.data.price_limit if self.slow.data else {}).get(field) or {}
-        result = await self.client.set_price_limit(
-            field,
-            bool(current.get("enabled")) if enabled is None else enabled,
-            number(current.get("maxPricePerKwh"))
-            if max_price_per_kwh is None
-            else max_price_per_kwh,
+    async def set_price_limit_value(self, value: float) -> None:
+        """The price limit, one value for every mode (gleanvolt #558)."""
+        self.slow.replace(
+            price_limit=await self.client.set_price_limit(price_limit_value_body(value))
         )
-        self.slow.replace(price_limit=result)
+
+    async def set_price_limit_enabled(self, field: str, enabled: bool) -> None:
+        """One mode's price limit on or off (``fastNoBattery`` or ``solarGrid``); the value is kept."""
+        self.slow.replace(
+            price_limit=await self.client.set_price_limit(price_limit_switch_body(field, enabled))
+        )
 
     def apply_action(self, result: dict[str, Any]) -> None:
         """Every action answers with the controller's state afterwards: show it now."""

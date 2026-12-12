@@ -367,14 +367,8 @@
       "min_solar_surplus": {
         "name": "Minimální solární přebytek"
       },
-      "fast_price_limit_max": {
-        "name": "Naplno: max. cena"
-      },
-      "solar_grid_price_limit_max": {
-        "name": "SolarGrid: max. cena"
-      },
-      "target_price_limit_max": {
-        "name": "Cíl: max. cena"
+      "price_limit_max": {
+        "name": "Cenový limit"
       }
     },
     "datetime": {
@@ -523,7 +517,7 @@
         },
         "max_price_per_kwh": {
           "name": "Max. cena",
-          "description": "Targeted: nabíjet jen při ceně za import nejvýše této, včetně distribuce, za kWh v měně instalace. Gleanvolt 1.5 a novější."
+          "description": "Targeted: nabíjet jen při ceně za import nejvýše této, včetně distribuce, za kWh v měně instalace. Spuštěním se nastaví cenový limit pro všechny režimy. Gleanvolt 1.5 a novější."
         }
       }
     },
@@ -575,7 +569,7 @@
         },
         "max_price_per_kwh": {
           "name": "Max. cena",
-          "description": "Targeted: nabíjet jen při ceně za import nejvýše této, včetně distribuce, za kWh v měně instalace. Gleanvolt 1.5 a novější."
+          "description": "Targeted: nabíjet jen při ceně za import nejvýše této, včetně distribuce, za kWh v měně instalace. Spuštěním se nastaví cenový limit pro všechny režimy. Gleanvolt 1.5 a novější."
         }
       }
     }
