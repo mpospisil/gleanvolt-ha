@@ -11,8 +11,15 @@ import pytest
 
 from custom_components.gleanvolt.api import API_PREFIX, REQUEST_SCHEMAS, ROUTES
 from custom_components.gleanvolt.binary_sensor import BINARY_SENSORS, CHARGER_UNAVAILABLE
-from custom_components.gleanvolt.number import PRICE_LIMITS, SETTINGS
-from custom_components.gleanvolt.payload import Drafts, fast_body, start_from_drafts, target_body
+from custom_components.gleanvolt.number import SETTINGS
+from custom_components.gleanvolt.payload import (
+    Drafts,
+    fast_body,
+    price_limit_switch_body,
+    price_limit_value_body,
+    start_from_drafts,
+    target_body,
+)
 from custom_components.gleanvolt.sensor import (
     CHARGER,
     EXPORT_PRICE,
@@ -109,11 +116,8 @@ def test_route_exists(route: str) -> None:
         )
     ]
     + [("status", f"settings.{d.field}") for d in SETTINGS]
-    + [
-        ("price_limit", f"{d.field}.{part}")
-        for d in PRICE_LIMITS
-        for part in ("enabled", "maxPricePerKwh")
-    ]
+    + [("price_limit", "maxPricePerKwh")]
+    + [("price_limit", f"{field}.enabled") for field in ("fastNoBattery", "solarGrid")]
     + [("status", "chargerReason")]
     + EXTRA_READS,
 )
@@ -166,7 +170,7 @@ DEPART = datetime.fromisoformat("2026-11-14T07:00:00+01:00")
         ),
         start_from_drafts(
             "targeted",
-            Drafts(target_energy_kwh=20, price_limit=True, price_limit_max=3.5),
+            Drafts(target_energy_kwh=20, price_limit=True),
             NOW,
         ),
     ],
@@ -204,9 +208,14 @@ def test_settings_body_matches(field: str) -> None:
     _walk("ChargingSettingsResponse", field)
 
 
-@pytest.mark.parametrize("field", [d.field for d in PRICE_LIMITS])
-def test_price_limit_body_matches(field: str) -> None:
-    """Each mode's switch and number send that mode's whole limit, and the answer carries both."""
-    _assert_body("ChargePriceLimitsRequest", {field: {"enabled": True, "maxPricePerKwh": 2.5}})
-    _walk("ChargePriceLimitsRequest", f"{field}.maxPricePerKwh")
+def test_price_limit_value_body_matches() -> None:
+    """The number sends the one value every mode shares (gleanvolt #558), and the answer carries it."""
+    _assert_body("ChargePriceLimitsRequest", price_limit_value_body(2.5))
+    _walk("ChargePriceLimitsResponse", "maxPricePerKwh")
+
+
+@pytest.mark.parametrize("field", ["fastNoBattery", "solarGrid"])
+def test_price_limit_switch_body_matches(field: str) -> None:
+    """Each mode's switch sends only its on/off, and the answer carries it."""
+    _assert_body("ChargePriceLimitsRequest", price_limit_switch_body(field, True))
     _walk("ChargePriceLimitsResponse", f"{field}.enabled")

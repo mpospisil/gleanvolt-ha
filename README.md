@@ -75,12 +75,15 @@ UI. Each entity's meaning is described in Gleanvolt's
 - **Controls that act at once.** **Charge mode** (select), **Start** and **Stop charging** (buttons), **Battery
   discharge hold**, **Fast low tariff only**, **SolarGrid low tariff only** and **Forecasted until
   full** (switches).
-- **Price limits** (Gleanvolt 1.5 and later, in place of the low-tariff-only switches). **Fast price
-  limit** and **SolarGrid price limit** (switches) with **Fast max price** and **SolarGrid max price**
-  (numbers, −100 to 100 in the site currency per kWh). With its switch on, the mode charges only while
-  the import price, distribution included, is at most its max price, and waits otherwise, an unknown
-  price included. For low tariff only, set the max price to the low tariff's price. They act at once
-  and are the same limits as the web UI's. After Gleanvolt is upgraded to 1.5 and the integration reloaded, the old
+- **Price limit** (Gleanvolt 1.5 and later, in place of the low-tariff-only switches). **Price limit**
+  (number, −100 to 100 in the site currency per kWh, step 0.001) is one value for every mode, as on
+  Gleanvolt's Settings → Forecast & prices (gleanvolt #558). **Fast price limit** and **SolarGrid price
+  limit** (switches) turn it on for that mode: the mode then charges only while the import price,
+  distribution included, is at most the limit, and waits otherwise, an unknown price included. For low
+  tariff only on a fixed import price, set the limit to the low tariff's price. They act at once and are
+  the same as the web UI's. Up to v0.4.0 each mode had its own max price (**Fast max price**,
+  **SolarGrid max price**, **Target max price**); those numbers are removed when the integration loads,
+  so an automation or dashboard that used them needs **Price limit** instead. After Gleanvolt is upgraded to 1.5 and the integration reloaded, the old
   low-tariff-only switches are no longer provided: remove them from the device page.
 - **Settings that act at once** (Gleanvolt 1.3 and later). **Minimum battery SOC** (0–100 %, step 5),
   **SOC resume margin** (0–50 %) and **Min solar surplus** (0–20000 W, step 100), the same numbers as
@@ -88,8 +91,8 @@ UI. Each entity's meaning is described in Gleanvolt's
   including to a running mode, and a change made in the web UI shows here at the next refresh.
 - **Parameters for the next start.** *Mode to start*, *Fast basis*, *Fast energy*, *Fast target SOC*, *Fast departure*,
   *Target basis*, *Target energy*, *Target SOC*, *Departure*, *Charge priority*, *Target rest SOC*,
-  *Target sun only* and *Target low tariff only*; from Gleanvolt 1.5 *Target price limit* and *Target
-  max price* in place of *Target low tariff only*.
+  *Target sun only* and *Target low tariff only*; from Gleanvolt 1.5 *Target price limit* in place of
+  *Target low tariff only*: it turns the price limit on for the targeted charge.
 
 ### Starting a mode, like the web UI's tabs
 
@@ -112,8 +115,8 @@ start*, and only that mode's controls and figures appear, with its **Start** but
 does. With Gleanvolt 1.3, *Forecasted* also shows *Minimum battery SOC* and *SOC resume margin*,
 *Targeted* shows *Minimum battery SOC*, and *SolarGrid* shows *Min solar surplus*, as in the web UI.
 With 1.3.1 the charging section also shows *Charger*, and *Suspended since* while a mode is suspended.
-With 1.5 *Fast*, *SolarGrid* and *Targeted* show the price limit and its max price in place of low tariff
-only, and the PV section shows *Export price*. Nothing has to be set up: the integration adds the panel when it loads, with a card per
+With 1.5 *Fast*, *SolarGrid* and *Targeted* show their price limit switch and the price limit in place of
+low tariff only, and the PV section shows *Export price*. Nothing has to be set up: the integration adds the panel when it loads, with a card per
 installation. The same view is in the card picker as **Gleanvolt** (*Edit dashboard → Add card →
 Gleanvolt*), with no configuration, for anyone who wants it on their own dashboard. With more than one
 installation, the card takes `device_id`. The card finds its entities by the integration's own keys, so
@@ -154,7 +157,7 @@ response_variable: quote
 
 | Action | Fields |
 |---|---|
-| `gleanvolt.start_charging` | `mode` (`solar`, `forecasted`, `solar_grid`, `fast_no_battery`, `targeted`). For a fast charge: `basis` (`full`, `energy`, `soc`), `energy_kwh`, `target_soc`, `depart_by`. For a targeted charge: `energy_kwh` or `target_soc`, `depart_by`, `priority` (`cheapest`, `just_in_time`), `rest_soc`, `sun_only`, `low_tariff_only`, and from Gleanvolt 1.5 `max_price_per_kwh` (−100 to 100: charge only while the import price is at most this). Fails with Gleanvolt's reason when it refuses. |
+| `gleanvolt.start_charging` | `mode` (`solar`, `forecasted`, `solar_grid`, `fast_no_battery`, `targeted`). For a fast charge: `basis` (`full`, `energy`, `soc`), `energy_kwh`, `target_soc`, `depart_by`. For a targeted charge: `energy_kwh` or `target_soc`, `depart_by`, `priority` (`cheapest`, `just_in_time`), `rest_soc`, `sun_only`, `low_tariff_only`, and from Gleanvolt 1.5 `max_price_per_kwh` (−100 to 100: charge only while the import price is at most this; starting with it sets the price limit for every mode). Fails with Gleanvolt's reason when it refuses. |
 | `gleanvolt.stop_charging` | None. |
 | `gleanvolt.preview_targeted` | The targeted fields. Returns the plan as response data: the same answer as `POST /api/v1/plans/targeted/preview`. |
 

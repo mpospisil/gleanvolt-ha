@@ -367,14 +367,8 @@
       "min_solar_surplus": {
         "name": "Min solar surplus"
       },
-      "fast_price_limit_max": {
-        "name": "Fast max price"
-      },
-      "solar_grid_price_limit_max": {
-        "name": "SolarGrid max price"
-      },
-      "target_price_limit_max": {
-        "name": "Target max price"
+      "price_limit_max": {
+        "name": "Price limit"
       }
     },
     "datetime": {
@@ -523,7 +517,7 @@
         },
         "max_price_per_kwh": {
           "name": "Max price",
-          "description": "Targeted: charge only while the import price, distribution included, is at most this, per kWh in the site currency. Gleanvolt 1.5 and later."
+          "description": "Targeted: charge only while the import price, distribution included, is at most this, per kWh in the site currency. Starting with it sets the price limit for every mode. Gleanvolt 1.5 and later."
         }
       }
     },
@@ -575,7 +569,7 @@
         },
         "max_price_per_kwh": {
           "name": "Max price",
-          "description": "Targeted: charge only while the import price, distribution included, is at most this, per kWh in the site currency. Gleanvolt 1.5 and later."
+          "description": "Targeted: charge only while the import price, distribution included, is at most this, per kWh in the site currency. Starting with it sets the price limit for every mode. Gleanvolt 1.5 and later."
         }
       }
     }

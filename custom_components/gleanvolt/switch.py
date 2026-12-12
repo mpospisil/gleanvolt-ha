@@ -111,11 +111,11 @@ class PriceLimitSwitch(GleanvoltCoordinatorEntity, SwitchEntity):
 
     @raise_for_controller
     async def async_turn_on(self, **kwargs: Any) -> None:
-        await self.runtime.set_price_limit(self._field, enabled=True)
+        await self.runtime.set_price_limit_enabled(self._field, True)
 
     @raise_for_controller
     async def async_turn_off(self, **kwargs: Any) -> None:
-        await self.runtime.set_price_limit(self._field, enabled=False)
+        await self.runtime.set_price_limit_enabled(self._field, False)
 
 
 class UntilFullSwitch(GleanvoltCoordinatorEntity, SwitchEntity):

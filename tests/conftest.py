@@ -125,8 +125,9 @@ TARIFF: dict[str, Any] = {
 
 LOW_TARIFF_ONLY = {"fastNoBattery": False, "solarGrid": True, "tariffKnown": True}
 PRICE_LIMIT: dict[str, Any] = {
+    "maxPricePerKwh": 3.0,
     "fastNoBattery": {"enabled": False, "maxPricePerKwh": 3.0},
-    "solarGrid": {"enabled": True, "maxPricePerKwh": 2.5},
+    "solarGrid": {"enabled": True, "maxPricePerKwh": 3.0},
     "lowTariffPricePerKwh": 2.5,
     "currency": "CZK",
 }

@@ -195,17 +195,9 @@ class GleanvoltClient:
     async def price_limit(self) -> dict[str, Any]:
         return await self._request("price_limit")
 
-    async def set_price_limit(
-        self, field: str, enabled: bool, max_price_per_kwh: float | None
-    ) -> dict[str, Any]:
-        """One mode's limit, ``fastNoBattery`` or ``solarGrid``; the other is left as it is.
-
-        Both halves are sent: a limit sent without its price is the low tariff's price, or refused.
-        """
-        limit: dict[str, Any] = {"enabled": enabled}
-        if max_price_per_kwh is not None:
-            limit["maxPricePerKwh"] = max_price_per_kwh
-        return await self._request("set_price_limit", {field: limit})
+    async def set_price_limit(self, body: dict[str, Any]) -> dict[str, Any]:
+        """What is in ``body`` changes; the rest is left as it is (see payload.price_limit_*_body)."""
+        return await self._request("set_price_limit", body)
 
     async def grid_prices(self) -> dict[str, Any]:
         """Today's and tomorrow's import and export prices, as the owner's tariff makes them."""
